@@ -77,6 +77,18 @@ figure img {
 }
 figcaption { margin-top: .75rem; text-align: center; color: var(--muted); }
 
+a { color: inherit; text-underline-offset: .2em; }
+a:focus-visible { outline: 3px solid #2f6bff; outline-offset: 3px; border-radius: 4px; }
+
+.window img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 2rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+}
+
 .features {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
