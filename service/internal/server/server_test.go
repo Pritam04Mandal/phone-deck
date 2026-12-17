@@ -1,0 +1,210 @@
+package server
+
+import (
+	"context"
+	"crypto/tls"
+	"encoding/json"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/coder/websocket"
+
+	"phonedeck/service/internal/config"
+	"phonedeck/service/internal/identity"
+	"phonedeck/service/internal/pairing"
+	"phonedeck/service/internal/phones"
+)
+
+type rig struct {
+	*Server
+	t    *testing.T
+	addr string
+	mu   sync.Mutex
+	ran  []string
+}
+
+func newRig(t *testing.T) *rig {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "config.json"), []byte(`{"version":1,"name":"PC","pages":[{"name":"Dev","buttons":[
+		{"id":"safe","label":"Safe","icon":"note","color":"blue","action":{"run":["secret-program","secret-arg"]}},
+		{"id":"risky","label":"Risky","icon":"note","color":"dark","confirm":true,"action":{"run":["danger"]}}]}]}`), 0o600)
+	cert, err := identity.Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store, err := phones.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { ln.Close() })
+	r := &rig{t: t, addr: ln.Addr().String()}
+	r.Server = &Server{Dir: dir, Cert: cert, Phones: store, Codes: pairing.New(), Do: func(a config.Action) (string, error) {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		r.ran = append(r.ran, a.Run[0])
+		return "done", nil
+	}}
+	go r.Serve(ln)
+	return r
+}
+
+func (r *rig) count() int { r.mu.Lock(); defer r.mu.Unlock(); return len(r.ran) }
+
+type client struct {
+	t  *testing.T
+	ws *websocket.Conn
+}
+
+func (r *rig) dial(header http.Header) (*websocket.Conn, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	ws, _, err := websocket.Dial(ctx, "wss://"+r.addr+"/v1", &websocket.DialOptions{HTTPHeader: header, HTTPClient: &http.Client{
+		Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}}})
+	return ws, err
+}
+
+func (r *rig) connect(first string) *client {
+	ws, err := r.dial(nil)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	r.t.Cleanup(func() { ws.CloseNow() })
+	c := &client{r.t, ws}
+	c.send(first)
+	return c
+}
+
+func (c *client) send(s string) {
+	if err := c.ws.Write(context.Background(), websocket.MessageText, []byte(s)); err != nil {
+		c.t.Fatal(err)
+	}
+}
+
+func (c *client) next() (out, string) {
+	c.t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_, b, err := c.ws.Read(ctx)
+	if err != nil {
+		c.t.Fatal(err)
+	}
+	var o out
+	json.Unmarshal(b, &o)
+	return o, string(b)
+}
+
+func (c *client) closed() bool {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_, _, err := c.ws.Read(ctx)
+	return err != nil && ctx.Err() == nil
+}
+
+func (r *rig) pair() (id, key string, c *client) {
+	code, _ := r.Codes.Create("serial", "Test phone")
+	c = r.connect(`{"v":1,"type":"pair","code":"` + code + `"}`)
+	o, _ := c.next()
+	if o.Type != "paired" || o.Key == "" {
+		r.t.Fatalf("not paired: %+v", o)
+	}
+	return o.Phone, o.Key, c
+}
+
+func hello(id, key string) string {
+	return `{"v":1,"type":"hello","phone":"` + id + `","key":"` + key + `"}`
+}
+
+func TestPairPressReconnectRemove(t *testing.T) {
+	r := newRig(t)
+	id, key, c := r.pair()
+	deck, raw := c.next()
+	if deck.Type != "deck" || deck.Name != "PC" || deck.Pages[0].Buttons[0].Label != "Safe" {
+		t.Fatalf("%s", raw)
+	}
+	for _, s := range []string{"secret", "danger", "action", "run"} {
+		if strings.Contains(raw, s) {
+			t.Errorf("the deck tells the phone about %q", s)
+		}
+	}
+	c.send(`{"v":1,"type":"press","id":"safe"}`)
+	if o, _ := c.next(); o.State != "ok" || o.ID != "safe" || r.count() != 1 {
+		t.Errorf("%+v", o)
+	}
+	c.send(`{"v":1,"type":"press","id":"nope","run":["calc"]}`)
+	if o, _ := c.next(); o.State != "failed" || r.count() != 1 {
+		t.Errorf("%+v", o)
+	}
+
+	again := r.connect(hello(id, key))
+	if o, _ := again.next(); o.Type != "deck" {
+		t.Fatalf("reconnect: %+v", o)
+	}
+	if _, err := r.Phones.Remove(id); err != nil {
+		t.Fatal(err)
+	}
+	r.Disconnect(id)
+	if o, _ := again.next(); o.Type != "refused" || o.Reason != "not_paired" {
+		t.Errorf("%+v", o)
+	}
+	if !again.closed() {
+		t.Error("a removed phone stayed connected")
+	}
+	late := r.connect(hello(id, key))
+	if o, _ := late.next(); o.Type != "refused" || o.Reason != "not_paired" {
+		t.Errorf("a removed phone got back in: %+v", o)
+	}
+}
+
+func TestStrangersAreRefused(t *testing.T) {
+	r := newRig(t)
+	id, _, _ := r.pair()
+	for _, first := range []string{
+		`{"v":1,"type":"press","id":"safe"}`,
+		hello(id, "wrong"), hello("", ""),
+		`{"v":1,"type":"pair","code":"wrong"}`, `{"v":1,"type":"pair"}`,
+		`{"v":9,"type":"hello"}`,
+	} {
+		c := r.connect(first)
+		if o, _ := c.next(); o.Type != "refused" {
+			t.Errorf("%s: %+v", first, o)
+		}
+		if !c.closed() {
+			t.Errorf("%s: still connected", first)
+		}
+	}
+	if r.count() != 0 {
+		t.Error("a stranger ran something")
+	}
+	if ws, err := r.dial(http.Header{"Origin": {"https://evil.example"}}); err == nil {
+		ws.CloseNow()
+		t.Error("a web page could connect")
+	}
+}
+
+func TestSecondTapIsEnforcedHere(t *testing.T) {
+	r := newRig(t)
+	_, _, c := r.pair()
+	c.next() // deck
+	c.send(`{"v":1,"type":"press","id":"risky","confirmed":true}`)
+	if o, _ := c.next(); o.State != "confirm" || r.count() != 0 {
+		t.Fatalf("ran without a first tap: %+v", o)
+	}
+	c.send(`{"v":1,"type":"press","id":"risky","confirmed":true}`)
+	if o, _ := c.next(); o.State != "ok" || r.count() != 1 {
+		t.Fatalf("%+v", o)
+	}
+	k := &conn{armed: map[string]time.Time{"risky": time.Now().Add(-5 * time.Second)}}
+	if k.confirm("risky", true) {
+		t.Error("a second tap after 4 seconds counted")
+	}
+}
