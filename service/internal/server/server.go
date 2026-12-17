@@ -308,6 +308,9 @@ func (s *Server) sendDeck(ctx context.Context, c *conn) bool {
 	}
 	o := out{Type: "deck", Name: cfg.Name, OS: platform.OSName, Tiles: platform.HasSensors}
 	for _, p := range cfg.Pages {
+		if p.Hidden {
+			continue
+		}
 		q := page{Name: p.Name, Buttons: []button{}}
 		for _, b := range p.Buttons {
 			if b.Here() != nil { // leave out buttons meant for another system

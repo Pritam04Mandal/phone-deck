@@ -38,6 +38,8 @@ const (
 
 // Board keeps the latest status and hands it to every phone that watches.
 type Board struct {
+	Engines func() []string // which container programs to ask. Read again each time
+
 	mu       sync.Mutex
 	now      Status
 	watchers map[chan Status]bool
@@ -145,7 +147,11 @@ func (b *Board) readQuick(ctx context.Context, nudge <-chan struct{}) {
 
 func (b *Board) readBoxes(ctx context.Context) {
 	for {
-		c := readContainers(ctx)
+		var engines []string
+		if b.Engines != nil {
+			engines = b.Engines()
+		}
+		c := readContainers(ctx, engines)
 		b.change(ctx, false, func(now *Status) { now.Containers = c })
 		wait := boxesEvery
 		if c == nil {

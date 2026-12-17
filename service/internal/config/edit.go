@@ -16,7 +16,9 @@ type Edit struct {
 	Name     string `json:"name"`     // empty means the computer's own name
 	Pages    []Page `json:"pages"`
 	// WorkWhenLocked is off unless it is chosen, so a locked computer runs nothing.
-	WorkWhenLocked bool `json:"workWhenLocked"`
+	WorkWhenLocked bool   `json:"workWhenLocked"`
+	Screenshots    string `json:"screenshots"` // folder. Empty means the usual one
+	Containers     string `json:"containers"`  // podman, docker or empty
 }
 
 // ErrChanged means someone else, such as a phone moving a button, changed the file first.
@@ -27,7 +29,8 @@ func Current(dir string) (Edit, error) {
 	changing.Lock()
 	defer changing.Unlock()
 	c, was, err := read(dir)
-	return Edit{Revision: revision(was), Name: c.Name, Pages: c.Pages, WorkWhenLocked: c.WorkWhenLocked}, err
+	return Edit{Revision: revision(was), Name: c.Name, Pages: c.Pages, WorkWhenLocked: c.WorkWhenLocked,
+		Screenshots: c.Screenshots, Containers: c.Containers}, err
 }
 
 // Apply saves an edit. The version before it is kept as config.previous.json.
@@ -51,7 +54,14 @@ func Apply(dir string, e Edit) error {
 			}
 		}
 	}
+	shots := strings.TrimSpace(e.Screenshots)
+	if shots != c.Screenshots && shots != "" {
+		if full, err := Expand(shots); err != nil || !filepath.IsAbs(full) || !isFolder(full) {
+			return errors.New("That folder does not exist")
+		}
+	}
 	c.Name, c.Pages, c.WorkWhenLocked = strings.TrimSpace(e.Name), e.Pages, e.WorkWhenLocked
+	c.Screenshots, c.Containers = shots, e.Containers
 	if err := c.check(); err != nil {
 		return err
 	}
@@ -59,6 +69,11 @@ func Apply(dir string, e Edit) error {
 		return err
 	}
 	return save(dir, c)
+}
+
+func isFolder(path string) bool {
+	i, err := os.Stat(path)
+	return err == nil && i.IsDir()
 }
 
 func revision(file []byte) string {

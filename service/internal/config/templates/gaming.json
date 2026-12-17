@@ -8,7 +8,7 @@
       { "id": "mic", "label": "Mute mic", "icon": "mic", "color": "pink", "action": { "media": "micmute" } },
       { "id": "clip", "label": "Save clip", "icon": "clip", "color": "orange", "windows": { "hotkey": "win+alt+g" } },
       { "id": "record", "label": "Record", "icon": "record", "color": "dark", "windows": { "hotkey": "win+alt+r" } },
-      { "id": "shot", "label": "Screenshot", "icon": "screenshot", "color": "cyan", "windows": { "hotkey": "win+alt+printscreen" } },
+      { "id": "shot", "label": "Screenshot", "icon": "screenshot", "color": "cyan", "windows": { "screenshot": "screen" } },
       { "id": "gamebar", "label": "Game Bar", "icon": "gamepad", "color": "green", "windows": { "hotkey": "win+g" } },
       { "id": "sound", "label": "Mute sound", "icon": "mute", "color": "blue", "action": { "media": "mute" } }
     ]

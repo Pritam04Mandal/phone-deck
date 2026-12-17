@@ -39,6 +39,7 @@ type State struct {
 	Phones  []Phone      `json:"phones"`
 	Plugged []Plugged    `json:"plugged"`
 	Config  *config.Edit `json:"config,omitempty"`
+	Shots   string       `json:"shots"`             // the folder for screenshots, also when none was chosen
 	Problem string       `json:"problem,omitempty"` // what is wrong with config.json
 }
 
@@ -102,9 +103,13 @@ func (a *Admin) Handle(ctx context.Context, r control.Request, reply func(contro
 		give(outcome(s.Do(act)))
 		return nil
 	case "templates":
+		engine := (&config.Config{}).Engine()
+		if c, err := config.Load(s.Dir); err == nil {
+			engine = c.Engine()
+		}
 		list := []config.Template{}
 		for _, name := range config.Templates() {
-			t, err := config.GetTemplate(name)
+			t, err := config.GetTemplate(name, engine)
 			if err != nil {
 				return err
 			}
@@ -157,6 +162,7 @@ func (a *Admin) state() State {
 		st.Problem = err.Error()
 	} else {
 		st.Host = c.Name
+		st.Shots, _ = c.ScreenshotFolder()
 	}
 	if e, err := config.Current(s.Dir); err == nil {
 		st.Config = &e

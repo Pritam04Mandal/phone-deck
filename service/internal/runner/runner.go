@@ -6,7 +6,6 @@ import (
 	"errors"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -27,8 +26,8 @@ type Result struct {
 	Output string // what the program printed, if it was a command
 }
 
-// Do performs the action.
-func Do(a config.Action) (Result, error) {
+// Do performs the action. shots is the folder for screenshots.
+func Do(a config.Action, shots string) (Result, error) {
 	switch a.Kind() {
 	case "open":
 		dir, err := folder(a.Dir)
@@ -49,6 +48,8 @@ func Do(a config.Action) (Result, error) {
 			return toggleMic()
 		}
 		return Result{Line: "Sent"}, platform.Media(a.Media)
+	case "screenshot":
+		return screenshot(a.Screenshot, shots)
 	case "run":
 		return run(a.Run, a.Dir)
 	}
@@ -75,12 +76,9 @@ func folder(dir string) (string, error) {
 	if dir == "" {
 		return "", nil
 	}
-	if dir == "~" || strings.HasPrefix(dir, "~/") || strings.HasPrefix(dir, `~\`) {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return "", err
-		}
-		dir = filepath.Join(home, dir[1:])
+	dir, err := config.Expand(dir)
+	if err != nil {
+		return "", err
 	}
 	if i, err := os.Stat(dir); err != nil || !i.IsDir() {
 		return "", errors.New("The folder for this button does not exist")

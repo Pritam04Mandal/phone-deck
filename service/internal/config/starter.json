@@ -17,7 +17,7 @@
         },
         {
           "id": "screenshot", "label": "Screenshot", "icon": "screenshot", "color": "cyan",
-          "action": { "hotkey": "win+shift+s" },
+          "windows": { "screenshot": "screen" },
           "mac": { "hotkey": "cmd+shift+4" },
           "linux": { "hotkey": "printscreen" }
         },
@@ -27,8 +27,10 @@
           "windows": { "run": ["ping", "-n", "3", "127.0.0.1"], "dir": "~" }
         },
         {
-          "id": "fail", "label": "Fail demo", "icon": "git", "color": "pink",
-          "action": { "run": ["git", "no-such-command"] }
+          "id": "tasks", "label": "Tasks", "icon": "chart", "color": "pink",
+          "windows": { "open": ["taskmgr.exe"] },
+          "mac": { "open": ["open", "-a", "Activity Monitor"] },
+          "linux": { "open": ["gnome-system-monitor"] }
         },
         {
           "id": "lock", "label": "Lock PC", "icon": "lock", "color": "dark", "confirm": true,

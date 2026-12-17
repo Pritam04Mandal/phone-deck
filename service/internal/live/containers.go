@@ -24,10 +24,8 @@ type Container struct {
 
 const listed = 8 // the phone shows four, or a few more when there is room
 
-// engines are tried in this order. On some systems "docker" is another name for Podman, so one answer is enough.
-var engines = []string{"podman", "docker"}
-
-func readContainers(ctx context.Context) *Containers {
+// readContainers asks the engines in this order. One answer is enough.
+func readContainers(ctx context.Context, engines []string) *Containers {
 	for _, engine := range engines {
 		if c := ask(ctx, engine); c != nil {
 			return c

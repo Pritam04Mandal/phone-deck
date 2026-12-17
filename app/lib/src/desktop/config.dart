@@ -6,13 +6,21 @@ enum Kind {
   url('Open a website', 'Address', 'globe', 'https://www.google.com'),
   hotkey('Press a hotkey', 'Hotkey', 'square', 'ctrl+shift+s'),
   run('Run a command', 'Command', 'terminal', 'git pull'),
-  media('Control media', 'Control', 'play', '');
+  media('Control media', 'Control', 'play', ''),
+  screenshot('Take a screenshot', 'Picture of', 'screenshot', '');
 
   const Kind(this.label, this.field, this.icon, this.example);
   final String label;
   final String field; // the name of the box below
   final String icon; // what a new button starts with
   final String example;
+
+  /// For the kinds where the value is chosen from a list.
+  Map<String, String>? get choices => switch (this) {
+    media => mediaControls,
+    screenshot => screenshots,
+    _ => null,
+  };
 }
 
 const mediaControls = {
@@ -24,6 +32,15 @@ const mediaControls = {
   'mute': 'Mute sound',
   'micmute': 'Mute microphone',
 };
+
+const screenshots = {
+  'screen': 'The screen in use',
+  'all': 'Every screen',
+  'window': 'The window in front',
+};
+
+/// The programs that run containers. Both understand the same commands.
+const engines = {'podman': 'Podman', 'docker': 'Docker'};
 
 enum System {
   all('All', 'action'),
@@ -49,6 +66,7 @@ class Act {
   String get summary => switch (kind) {
     Kind.open => 'Opened $value',
     Kind.media => mediaControls[value] ?? value,
+    Kind.screenshot => screenshots[value] ?? value,
     _ => value,
   };
 
@@ -156,33 +174,52 @@ class Spec {
 }
 
 class PageSpec {
-  const PageSpec(this.name, this.buttons);
+  const PageSpec(this.name, this.buttons, {this.hidden = false});
   final String name;
   final List<Spec> buttons;
+  final bool hidden; // kept here, but not on the phones
+
+  PageSpec but({String? name, List<Spec>? buttons, bool? hidden}) => PageSpec(
+    name ?? this.name,
+    buttons ?? this.buttons,
+    hidden: hidden ?? this.hidden,
+  );
 
   static PageSpec from(Map<String, dynamic> m) => PageSpec(m['name'] ?? '', [
     for (final b in m['buttons'] ?? const []) Spec.from(b),
-  ]);
+  ], hidden: m['hidden'] ?? false);
 
   Map<String, dynamic> toJson() => {
     'name': name.trim(),
+    if (hidden) 'hidden': true,
     'buttons': [for (final b in buttons) b.toJson()],
   };
 }
 
 /// Everything in config.json that this window changes.
 class Edit {
-  Edit(this.revision, this.name, this.pages, this.workWhenLocked);
+  Edit(
+    this.revision,
+    this.name,
+    this.pages,
+    this.workWhenLocked,
+    this.screenshots,
+    this.containers,
+  );
   final String revision;
   String name;
   List<PageSpec> pages;
   bool workWhenLocked;
+  String screenshots; // the folder, or empty for the usual one
+  String containers; // podman, docker, or empty for whichever answers
 
   static Edit from(Map<String, dynamic> m) => Edit(
     m['revision'],
     m['name'] ?? '',
     [for (final p in m['pages'] ?? const []) PageSpec.from(p)],
     m['workWhenLocked'] ?? false,
+    m['screenshots'] ?? '',
+    m['containers'] ?? '',
   );
 
   Map<String, dynamic> toJson() => {
@@ -190,7 +227,63 @@ class Edit {
     'name': name,
     'pages': [for (final p in pages) p.toJson()],
     'workWhenLocked': workWhenLocked,
+    'screenshots': screenshots,
+    'containers': containers,
   };
+}
+
+/// What the buttons of a page do with containers.
+class Boxes {
+  const Boxes(this.engine, this.name);
+  final String engine;
+  final String name; // empty when no button is about one container
+
+  static const _aboutOne = {'start', 'stop', 'restart', 'logs'};
+
+  static Boxes? of(Iterable<Spec> buttons) {
+    final commands = [
+      for (final b in buttons)
+        for (final a in b.acts.values) ?_words(a),
+    ];
+    // One button is easier to change by itself.
+    if (commands.length < 2) return null;
+    final names = commands.map(_target).whereType<String>();
+    return Boxes(commands.first.first, names.firstOrNull ?? '');
+  }
+
+  static List<String>? _words(Act a) {
+    if (a.kind != Kind.run) return null;
+    final w = splitWords(a.value);
+    return w.isNotEmpty && engines.containsKey(w.first) ? w : null;
+  }
+
+  static String? _target(List<String> w) =>
+      w.length > 2 && _aboutOne.contains(w[1]) && !w.last.startsWith('-')
+      ? w.last
+      : null;
+
+  /// The same button for another engine or container. Its label follows if it has the old name.
+  Spec change(Spec b, {String? engine, String? name}) {
+    final old = this.name;
+    var renamed = false;
+    Act to(Act a) {
+      final w = _words(a);
+      if (w == null) return a;
+      w.first = engine ?? w.first;
+      if (name != null && _target(w) == old) {
+        w.last = name;
+        renamed = true;
+      }
+      return a.but(value: joinWords(w));
+    }
+
+    final acts = b.acts.map((s, a) => MapEntry(s, to(a)));
+    final word = RegExp('\\b${RegExp.escape(old)}\\b', caseSensitive: false);
+    return b.but(
+      acts: acts,
+      label: renamed ? b.label.replaceAll(word, name!) : null,
+    );
+  }
 }
 
 /// Splits a typed command into a program and its arguments. Nothing is run through a shell, so only

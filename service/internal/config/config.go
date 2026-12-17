@@ -11,7 +11,10 @@ import (
 	"io/fs"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -25,17 +28,23 @@ var changing sync.Mutex
 // PageSize is how many buttons fit on one page of the phone.
 const PageSize = 6
 
+// Engines run containers. Both understand the same commands. On some systems "docker" is another name for Podman.
+var Engines = []string{"podman", "docker"}
+
+var errHidden = errors.New("At least one page has to stay on the phone")
+
 //go:embed starter.json
 var starter []byte
 
-// Action does one thing: exactly one of Open, URL, Hotkey, Run or Media is set.
+// Action does one thing: exactly one of Open, URL, Hotkey, Run, Media or Screenshot is set.
 type Action struct {
-	Open   []string `json:"open,omitempty"`   // an app and its arguments. Started and left running
-	URL    string   `json:"url,omitempty"`    // a web address
-	Hotkey string   `json:"hotkey,omitempty"` // such as "mod+shift+s". mod is Cmd on a Mac, Ctrl elsewhere
-	Run    []string `json:"run,omitempty"`    // a program and its arguments, never a shell string
-	Media  string   `json:"media,omitempty"`  // playpause, next, previous, volumeup, volumedown, mute, micmute
-	Dir    string   `json:"dir,omitempty"`    // folder for Open or Run. "~" is the home folder
+	Open       []string `json:"open,omitempty"`       // an app and its arguments. Started and left running
+	URL        string   `json:"url,omitempty"`        // a web address
+	Hotkey     string   `json:"hotkey,omitempty"`     // such as "mod+shift+s". mod is Cmd on a Mac, Ctrl elsewhere
+	Run        []string `json:"run,omitempty"`        // a program and its arguments, never a shell string
+	Media      string   `json:"media,omitempty"`      // playpause, next, previous, volumeup, volumedown, mute, micmute
+	Screenshot string   `json:"screenshot,omitempty"` // screen, all or window. Saved as a file and copied
+	Dir        string   `json:"dir,omitempty"`        // folder for Open or Run. "~" is the home folder
 }
 
 type Button struct {
@@ -52,6 +61,7 @@ type Button struct {
 
 type Page struct {
 	Name    string   `json:"name"`
+	Hidden  bool     `json:"hidden,omitempty"` // kept here, but not on the phones
 	Buttons []Button `json:"buttons"`
 }
 
@@ -61,6 +71,10 @@ type Config struct {
 	Pages   []Page `json:"pages"`
 	// WorkWhenLocked lets buttons run while this computer is locked.
 	WorkWhenLocked bool `json:"workWhenLocked,omitempty"`
+	// Screenshots is the folder for them. Empty means the one this system uses.
+	Screenshots string `json:"screenshots,omitempty"`
+	// Containers is podman or docker. Empty means whichever answers first.
+	Containers string `json:"containers,omitempty"`
 }
 
 // Kind names the one thing the action does, or "" if it is empty or does several.
@@ -71,7 +85,7 @@ func (a Action) Kind() string {
 		set  bool
 	}{
 		{"open", len(a.Open) > 0}, {"url", a.URL != ""}, {"hotkey", a.Hotkey != ""},
-		{"run", len(a.Run) > 0}, {"media", a.Media != ""},
+		{"run", len(a.Run) > 0}, {"media", a.Media != ""}, {"screenshot", a.Screenshot != ""},
 	} {
 		if !k.set {
 			continue
@@ -88,7 +102,7 @@ func (a Action) check() error {
 	kind := a.Kind()
 	switch kind {
 	case "":
-		return errors.New("needs exactly one of open, url, hotkey, run or media")
+		return errors.New("needs exactly one of open, url, hotkey, run, media or screenshot")
 	case "url":
 		u, err := url.Parse(a.URL)
 		if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
@@ -101,6 +115,10 @@ func (a Action) check() error {
 	case "media":
 		if !platform.MediaKeys[a.Media] {
 			return fmt.Errorf("has an unknown media key %q", a.Media)
+		}
+	case "screenshot":
+		if !platform.Screenshots[a.Screenshot] {
+			return fmt.Errorf("has an unknown screenshot %q", a.Screenshot)
 		}
 	}
 	if a.Dir != "" && kind != "open" && kind != "run" {
@@ -175,8 +193,11 @@ func (c *Config) check() error {
 	if c.Version != 1 {
 		return fmt.Errorf("version %d is not supported", c.Version)
 	}
-	if len(c.Pages) == 0 {
-		return errors.New("there are no pages")
+	if !slices.ContainsFunc(c.Pages, func(p Page) bool { return !p.Hidden }) {
+		return errHidden
+	}
+	if c.Containers != "" && !slices.Contains(Engines, c.Containers) {
+		return fmt.Errorf("containers can be podman or docker, not %q", c.Containers)
 	}
 	seen := map[string]bool{}
 	for _, p := range c.Pages {
@@ -207,6 +228,7 @@ func (c *Config) check() error {
 }
 
 // Reorder changes the order of the buttons this system shows on one page, and nothing else.
+// The page is counted as the phone does, without hidden ones.
 // ids must be exactly those buttons. Buttons meant for other systems keep their places.
 func Reorder(dir string, page int, ids []string) error {
 	changing.Lock()
@@ -215,10 +237,16 @@ func Reorder(dir string, page int, ids []string) error {
 	if err != nil {
 		return err
 	}
-	if page < 0 || page >= len(c.Pages) {
+	var shownPages []int
+	for i, p := range c.Pages {
+		if !p.Hidden {
+			shownPages = append(shownPages, i)
+		}
+	}
+	if page < 0 || page >= len(shownPages) {
 		return errors.New("that page is gone")
 	}
-	buttons := c.Pages[page].Buttons
+	buttons := c.Pages[shownPages[page]].Buttons
 	shown := map[string]Button{}
 	for _, b := range buttons {
 		if b.Here() != nil {
@@ -275,8 +303,12 @@ func save(dir string, c Config) error {
 	return os.Rename(tmp, path(dir))
 }
 
+// Find returns a button that phones can see.
 func (c *Config) Find(id string) *Button {
 	for p := range c.Pages {
+		if c.Pages[p].Hidden {
+			continue
+		}
 		for i := range c.Pages[p].Buttons {
 			if c.Pages[p].Buttons[i].ID == id {
 				return &c.Pages[p].Buttons[i]
@@ -284,4 +316,68 @@ func (c *Config) Find(id string) *Button {
 		}
 	}
 	return nil
+}
+
+// Engine is the container program that new buttons use.
+func (c *Config) Engine() string {
+	if c.Containers != "" {
+		return c.Containers
+	}
+	for _, e := range Engines {
+		if _, err := exec.LookPath(e); err == nil {
+			return e
+		}
+	}
+	return Engines[0]
+}
+
+// ScreenshotFolder is where screenshots are saved.
+func (c *Config) ScreenshotFolder() (string, error) {
+	if c.Screenshots == "" {
+		return platform.ScreenshotFolder()
+	}
+	return Expand(c.Screenshots)
+}
+
+// Expand replaces "~" at the start of a folder with the home folder.
+func Expand(dir string) (string, error) {
+	if dir != "~" && !strings.HasPrefix(dir, "~/") && !strings.HasPrefix(dir, `~\`) {
+		return dir, nil
+	}
+	home, err := os.UserHomeDir()
+	return filepath.Join(home, dir[1:]), err
+}
+
+// Upgrade replaces the "Fail demo" button that version 0.1 started with, unless it was changed. It only showed what
+// an error looks like, and nobody could tell. The old file is kept.
+func Upgrade(dir string) error {
+	changing.Lock()
+	defer changing.Unlock()
+	c, was, err := read(dir)
+	if err != nil {
+		return err
+	}
+	var first Config
+	if err := json.Unmarshal(starter, &first); err != nil {
+		return err
+	}
+	found := false
+	for _, p := range c.Pages {
+		for i, b := range p.Buttons {
+			old := b.Label == "Fail demo" && b.Action != nil && slices.Equal(b.Action.Run, []string{"git", "no-such-command"}) &&
+				b.Windows == nil && b.Mac == nil && b.Linux == nil
+			if new := first.Find("tasks"); old && new != nil {
+				p.Buttons[i] = *new
+				p.Buttons[i].ID = b.ID
+				found = true
+			}
+		}
+	}
+	if !found {
+		return nil
+	}
+	if err := os.WriteFile(filepath.Join(dir, "config.previous.json"), was, 0o600); err != nil {
+		return err
+	}
+	return save(dir, c)
 }

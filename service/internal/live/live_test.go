@@ -17,9 +17,8 @@ func TestParseContainers(t *testing.T) {
 }
 
 func TestNoEngineIsNotAnError(t *testing.T) {
-	defer func(was []string) { engines = was }(engines)
-	engines = []string{"no-such-engine", "go"} // "go" exists but does not understand the question
-	if c := readContainers(context.Background()); c != nil {
+	engines := []string{"no-such-engine", "go"} // "go" exists but does not understand the question
+	if c := readContainers(context.Background(), engines); c != nil {
 		t.Error(c)
 	}
 }

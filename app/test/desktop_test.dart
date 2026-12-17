@@ -148,6 +148,47 @@ void main() {
       expect(desk.page, 0);
     });
 
+    test('hides a page, but never the last one on the phone', () async {
+      await desk.hidePage(true);
+      expect(service.pages[0]['hidden'], isTrue);
+      expect(desk.canLeave, isTrue);
+      desk.choosePage(1);
+      expect(desk.canLeave, isFalse);
+      desk.choosePage(0);
+      await desk.renamePage('Work');
+      expect(service.pages[0]['hidden'], isTrue);
+      await desk.hidePage(false);
+      expect(service.pages[0].containsKey('hidden'), isFalse);
+    });
+
+    test('changes every container button of a page at once', () async {
+      expect(desk.boxes, isNull); // only one of them on this page
+      service.pages.add({'name': 'Boxes', 'buttons': boxButtons()});
+      await desk.refresh();
+      desk.choosePage(2);
+      expect(desk.boxes!.name, 'api');
+      await desk.changeBoxes(engine: 'docker');
+      await desk.changeBoxes(name: 'web');
+      final b = service.pages[2]['buttons'];
+      expect(b[0]['action']['run'], ['docker', 'ps', '--all']);
+      expect(b[1]['action']['run'], ['docker', 'start', 'web']);
+      expect(b[1]['label'], 'Start web');
+      expect(b[4]['action']['run'], ['docker', 'logs', '--tail', '20', 'web']);
+      expect(b[5]['action']['run'], ['docker', 'stats', '--no-stream']);
+      expect(service.pages[0]['buttons'][5]['action']['run'][0], 'podman');
+    });
+
+    test('hotkey screenshots become ones that save and copy', () async {
+      expect(desk.hotkeyShots, hasLength(1));
+      await desk.convertShots();
+      expect(service.pages[0]['buttons'][4]['windows'], {
+        'screenshot': 'screen',
+      });
+      expect(desk.hotkeyShots, isEmpty);
+      await desk.setShots(r'D:\Shots');
+      expect(desk.state!.shots, r'D:\Shots');
+    });
+
     test('says what happens while pairing', () async {
       final said = <String?>[];
       desk.addListener(() => said.add(desk.pairing));

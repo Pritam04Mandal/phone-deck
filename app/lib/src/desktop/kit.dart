@@ -259,7 +259,7 @@ class SureButton extends StatefulWidget {
   });
 
   final String label;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final double height;
   final bool bare;
   final Tone tone;
@@ -285,13 +285,13 @@ class _SureButtonState extends State<SureButton> {
           ? null
           : Timer(Motion.secondTap, () => setState(() => _waiting = null)),
     );
-    if (sure) widget.onTap();
+    if (sure) widget.onTap?.call();
   }
 
   @override
   Widget build(BuildContext context) => DeskButton(
     _waiting == null ? widget.label : 'Click again',
-    onTap: _tap,
+    onTap: widget.onTap == null ? null : _tap,
     tone: _waiting == null ? widget.tone : Tone.bad,
     height: widget.height,
     bare: widget.bare,

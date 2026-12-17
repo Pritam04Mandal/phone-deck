@@ -21,7 +21,7 @@ func TestTemplates(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if i, _ := GetTemplate(name); i.Title == "" || i.About == "" {
+		if i, _ := GetTemplate(name, "docker"); i.Title == "" || i.About == "" {
 			t.Error(name, "has no title or description")
 		}
 		if c.Find("editor") == nil {

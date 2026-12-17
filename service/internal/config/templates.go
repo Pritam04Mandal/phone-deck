@@ -1,6 +1,7 @@
 package config
 
 import (
+	"bytes"
 	"embed"
 	"encoding/json"
 	"errors"
@@ -33,8 +34,8 @@ type Template struct {
 	Pages []Page `json:"pages"`
 }
 
-// GetTemplate reads one, to show before adding it.
-func GetTemplate(name string) (t Template, err error) {
+// GetTemplate reads one, to show before adding it. Its container buttons use the given engine.
+func GetTemplate(name, engine string) (t Template, err error) {
 	if !slices.Contains(Templates(), name) {
 		return t, fmt.Errorf("there is no template %q. Choose from: %s", name, strings.Join(Templates(), ", "))
 	}
@@ -42,6 +43,7 @@ func GetTemplate(name string) (t Template, err error) {
 	if err != nil {
 		return t, err
 	}
+	b = bytes.ReplaceAll(b, []byte(`["podman"`), []byte(`["`+engine+`"`))
 	err = json.Unmarshal(b, &t)
 	t.Name = name
 	return t, err
@@ -49,13 +51,13 @@ func GetTemplate(name string) (t Template, err error) {
 
 // AddTemplate puts the pages of a template after the existing ones, and keeps a copy of the old file.
 func AddTemplate(dir, name string) (added []string, kept string, err error) {
-	t, err := GetTemplate(name)
-	if err != nil {
-		return nil, "", err
-	}
 	changing.Lock()
 	defer changing.Unlock()
 	c, old, err := read(dir)
+	if err != nil {
+		return nil, "", err
+	}
+	t, err := GetTemplate(name, c.Engine())
 	if err != nil {
 		return nil, "", err
 	}

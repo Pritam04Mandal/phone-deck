@@ -23,6 +23,20 @@ Map<String, dynamic> button(
   'windows': ?windows,
 };
 
+List<Map<String, dynamic>> boxButtons() => [
+  for (final (label, icon, color, words) in const [
+    ('List', 'box', 'blue', 'ps --all'),
+    ('Start API', 'play', 'green', 'start api'),
+    ('Stop API', 'stop', 'orange', 'stop api'),
+    ('Restart API', 'restart', 'pink', 'restart api'),
+    ('Logs', 'lines', 'cyan', 'logs --tail 20 api'),
+    ('Usage', 'terminal', 'dark', 'stats --no-stream'),
+  ])
+    button(words.split(' ').first, label, icon, color, {
+      'run': ['podman', ...words.split(' ')],
+    }, confirm: color == 'orange' || color == 'pink'),
+];
+
 List<Map<String, dynamic>> devButtons() => [
   button('code', 'VS Code', 'code', 'blue', {
     'open': ['code'],
@@ -57,6 +71,7 @@ class FakeService implements Channel {
 
   late List<dynamic> pages;
   String name = '';
+  String shots = '', containers = '';
   bool running = true, paused = false, adb = true, workWhenLocked = false;
   int revision = 1;
   List<Map<String, dynamic>> phones = [
@@ -86,6 +101,7 @@ class FakeService implements Channel {
     'system': 'windows',
     'host': name.isEmpty ? 'DESKTOP' : name,
     'paused': paused,
+    'shots': shots.isEmpty ? r'C:\Users\me\Pictures\Screenshots' : shots,
     'adb': adb,
     'phones': phones,
     'plugged': plugged,
@@ -94,6 +110,8 @@ class FakeService implements Channel {
       'name': name,
       'pages': pages,
       'workWhenLocked': workWhenLocked,
+      'screenshots': shots,
+      'containers': containers,
     },
   };
 
@@ -117,6 +135,8 @@ class FakeService implements Channel {
         pages = sent['pages'];
         name = sent['name'];
         workWhenLocked = sent['workWhenLocked'];
+        shots = sent['screenshots'];
+        containers = sent['containers'];
         revision++;
       case 'templates':
         data = [

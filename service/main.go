@@ -151,6 +151,9 @@ func serve(dir string, port int, adb string) error {
 	if err := config.EnsureExists(dir); err != nil {
 		return err
 	}
+	if err := config.Upgrade(dir); err != nil {
+		return err
+	}
 	cfg, err := config.Load(dir)
 	if err != nil {
 		return err
@@ -167,9 +170,15 @@ func serve(dir string, port int, adb string) error {
 	record := activity.Open(dir)
 	go tidy(ctx, record)
 	s := &server.Server{
-		Dir: dir, Cert: cert, Phones: store, Codes: pairing.New(), Do: runner.Do, Log: record,
+		Dir: dir, Cert: cert, Phones: store, Codes: pairing.New(), Do: press(dir), Log: record,
 		Tiles:  server.Tiles{SetVolume: platform.SetVolume, SetMic: platform.SetMic, TogglePlay: platform.TogglePlay},
 		Locked: platform.Locked,
+	}
+	s.Live.Engines = func() []string {
+		if c, err := config.Load(dir); err == nil && c.Containers != "" {
+			return []string{c.Containers}
+		}
+		return config.Engines
 	}
 	w := &usb.Watcher{ADB: adb, Port: port}
 	go w.Run(ctx)
@@ -191,6 +200,21 @@ func serve(dir string, port int, adb string) error {
 	case <-ctx.Done():
 		log.Print("Stopped")
 		return nil
+	}
+}
+
+// press does what a button says, with the settings as they are at that moment.
+func press(dir string) func(config.Action) (runner.Result, error) {
+	return func(a config.Action) (runner.Result, error) {
+		c, err := config.Load(dir)
+		if err != nil {
+			return runner.Result{}, err
+		}
+		shots, err := c.ScreenshotFolder()
+		if err != nil {
+			return runner.Result{}, err
+		}
+		return runner.Do(a, shots)
 	}
 }
 

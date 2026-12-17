@@ -56,6 +56,7 @@ class _Pages extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
+          if (desk.page < desk.pages.length) ..._actions(),
           DeskButton(
             'Add a page',
             icon: 'plus',
@@ -65,6 +66,26 @@ class _Pages extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// For the open page.
+  List<Widget> _actions() {
+    final hidden = desk.pages[desk.page].hidden;
+    return [
+      DeskButton(
+        hidden ? 'Show on phone' : 'Hide on phone',
+        onTap: hidden || desk.canLeave ? () => desk.hidePage(!hidden) : null,
+      ),
+      const SizedBox(height: 8),
+      SureButton(
+        key: ValueKey('delete ${desk.page}'),
+        'Delete page',
+        bare: false,
+        height: 46,
+        onTap: desk.canLeave ? desk.deletePage : null,
+      ),
+      const SizedBox(height: 8),
+    ];
   }
 
   Widget _page(DeckTheme t, int i, PageSpec p) {
@@ -87,11 +108,19 @@ class _Pages extends StatelessWidget {
                 p.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: t.style(17, weight: 600),
+                style: t.style(
+                  17,
+                  weight: 600,
+                  color: p.hidden ? t.muted : t.text,
+                ),
               ),
             ),
             Text(
-              n == 1 ? '1 button' : '$n buttons',
+              p.hidden
+                  ? 'Hidden'
+                  : n == 1
+                  ? '1 button'
+                  : '$n buttons',
               style: t.style(14, color: t.muted),
             ),
           ],
@@ -122,7 +151,6 @@ class _Page extends StatelessWidget {
                 key: ValueKey(desk.page),
                 name,
                 onRename: desk.renamePage,
-                onDelete: desk.deletePage,
               ),
             ),
             const SizedBox(width: 10),
@@ -135,6 +163,7 @@ class _Page extends StatelessWidget {
           ],
         ),
         Expanded(child: ButtonGrid(desk)),
+        if (desk.boxes case final b?) _Boxes(desk, b),
         Text(
           'Drag a button to move it. Live tiles sit around these on the phone.',
           style: t.style(15, color: t.muted),
@@ -144,17 +173,49 @@ class _Page extends StatelessWidget {
   }
 }
 
+/// Podman or Docker, and which container, for every button of the page at once.
+class _Boxes extends StatelessWidget {
+  const _Boxes(this.desk, this.boxes);
+  final Desk desk;
+  final Boxes boxes;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = DeckTheme.of(context);
+    return Panel(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      radius: 20,
+      child: Row(
+        spacing: 12,
+        children: [
+          Segments(
+            items: engines,
+            value: boxes.engine,
+            onChanged: (v) => desk.changeBoxes(engine: v),
+            size: 15,
+          ),
+          if (boxes.name.isNotEmpty) ...[
+            Text('Container', style: t.style(15, color: t.muted)),
+            Expanded(
+              child: Field(
+                key: ValueKey('container ${desk.page}'),
+                label: 'Container',
+                value: boxes.name,
+                onDone: (v) => desk.changeBoxes(name: v),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 /// The name of the page. The pencil turns it into a box to type in.
 class _PageTitle extends StatefulWidget {
-  const _PageTitle(
-    this.name, {
-    super.key,
-    required this.onRename,
-    required this.onDelete,
-  });
+  const _PageTitle(this.name, {super.key, required this.onRename});
   final String name;
   final ValueChanged<String> onRename;
-  final VoidCallback onDelete;
 
   @override
   State<_PageTitle> createState() => _PageTitleState();
@@ -190,7 +251,6 @@ class _PageTitleState extends State<_PageTitle> {
             child: Center(child: DeckIcon('pencil', size: 20, color: t.muted)),
           ),
         ),
-        SureButton('Delete page', onTap: widget.onDelete),
       ],
     );
   }
@@ -265,10 +325,10 @@ class _Editor extends StatelessWidget {
                   ),
                   Labelled(
                     kind.field,
-                    child: kind == Kind.media
+                    child: kind.choices != null
                         ? Pick(
                             label: kind.field,
-                            items: mediaControls,
+                            items: kind.choices!,
                             value: act.value,
                             onChanged: (v) => desk.changeAct(act.but(value: v)),
                           )
