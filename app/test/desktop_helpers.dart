@@ -72,6 +72,7 @@ class FakeService implements Channel {
   late List<dynamic> pages;
   String name = '';
   String shots = '', containers = '';
+  String claude = 'off';
   bool running = true, paused = false, adb = true, workWhenLocked = false;
   int revision = 1;
   List<Map<String, dynamic>> phones = [
@@ -101,6 +102,7 @@ class FakeService implements Channel {
     'system': 'windows',
     'host': name.isEmpty ? 'DESKTOP' : name,
     'paused': paused,
+    'claude': claude,
     'shots': shots.isEmpty ? r'C:\Users\me\Pictures\Screenshots' : shots,
     'adb': adb,
     'phones': phones,
@@ -159,6 +161,8 @@ class FakeService implements Channel {
       case 'try':
         tried = sent;
         data = {'ok': true, 'line': 'Already up to date.', 'output': ''};
+      case 'claude':
+        claude = arg;
       case 'pause':
         paused = arg == 'on';
       case 'remove':

@@ -16,6 +16,7 @@ import (
 	"github.com/coder/websocket"
 
 	"phonedeck/service/internal/activity"
+	"phonedeck/service/internal/claude"
 	"phonedeck/service/internal/config"
 	"phonedeck/service/internal/live"
 	"phonedeck/service/internal/pairing"
@@ -72,6 +73,8 @@ type out struct {
 	Tiles bool   `json:"tiles,omitempty"` // this system can fill the live tiles
 	// status
 	Live *live.Status `json:"live,omitempty"`
+	// news
+	News *claude.News `json:"news,omitempty"`
 }
 
 type page struct {
@@ -132,6 +135,20 @@ func (s *Server) Connected() map[string]bool {
 		ids[c.phone.ID] = true
 	}
 	return ids
+}
+
+// Tell shows a popup on every phone that is connected, and returns how many.
+func (s *Server) Tell(n claude.News) int {
+	s.mu.Lock()
+	var list []*conn
+	for c := range s.live {
+		list = append(list, c)
+	}
+	s.mu.Unlock()
+	for _, c := range list {
+		go send(context.Background(), c, out{Type: "news", News: &n})
+	}
+	return len(list)
 }
 
 // Tiles is what the live tiles can change. None of it is kept in config.json.

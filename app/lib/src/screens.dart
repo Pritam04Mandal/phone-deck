@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'connection.dart';
 import 'deck_view.dart';
 import 'phone.dart';
+import 'popup.dart';
 import 'result_view.dart';
 import 'settings.dart';
 import 'settings_view.dart';
@@ -22,24 +23,33 @@ class Home extends StatelessWidget {
         listenable: Listenable.merge([c, s]),
         builder: (context, _) {
           if (!c.loaded) return const SizedBox.shrink();
-          if (c.offer != null) return _Offer(c);
-          switch (s.panel) {
-            case Panel.settings:
-              return SettingsView(s);
-            case Panel.theme:
-              return ThemeView(s);
-            case Panel.licences:
-              return LicencesView(s);
-            case null:
-          }
-          if (c.computer == null) return _Setup(c);
-          if (c.online && c.results[c.shown] != null) return ResultView(c);
-          if (c.online || c.waiting) return DeckView(c, s);
-          return _Offline(c);
+          return Stack(
+            children: [
+              Positioned.fill(child: _screen()),
+              Positioned(top: 0, left: 0, right: 0, child: Popup(c)),
+            ],
+          );
         },
       ),
     ),
   );
+
+  Widget _screen() {
+    if (c.offer != null) return _Offer(c);
+    switch (s.panel) {
+      case Panel.settings:
+        return SettingsView(s);
+      case Panel.theme:
+        return ThemeView(s);
+      case Panel.licences:
+        return LicencesView(s);
+      case null:
+    }
+    if (c.computer == null) return _Setup(c);
+    if (c.online && c.results[c.shown] != null) return ResultView(c);
+    if (c.online || c.waiting) return DeckView(c, s);
+    return _Offline(c);
+  }
 }
 
 /// Content that scrolls when it does not fit, with the buttons held at the bottom.

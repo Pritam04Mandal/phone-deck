@@ -18,6 +18,7 @@ import (
 	"github.com/coder/websocket"
 
 	"phonedeck/service/internal/activity"
+	"phonedeck/service/internal/claude"
 	"phonedeck/service/internal/config"
 	"phonedeck/service/internal/identity"
 	"phonedeck/service/internal/pairing"
@@ -387,5 +388,25 @@ func TestLockedComputerRunsNothing(t *testing.T) {
 	}
 	if o := press(); o.State != "ok" || r.count() != 1 {
 		t.Fatalf("%+v", o)
+	}
+}
+
+func TestNewsReachesEveryPhone(t *testing.T) {
+	r := newRig(t)
+	n := claude.News{Kind: "done", Title: "Claude finished in app", Line: "All tests pass"}
+	if r.Tell(n) != 0 {
+		t.Fatal("told someone without a phone")
+	}
+	_, _, c := r.pair()
+	if r.Tell(n) != 1 {
+		t.Fatal("the phone was not told")
+	}
+	for {
+		if o, raw := c.next(); o.Type == "news" {
+			if o.News == nil || *o.News != n {
+				t.Fatal(raw)
+			}
+			return
+		}
 	}
 }

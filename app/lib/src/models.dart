@@ -216,3 +216,18 @@ class DeckPage {
   final String name;
   final List<DeckButton> buttons;
 }
+
+enum NewsKind { done, ask, failed }
+
+/// Something the computer wants to say, without a button being pressed.
+class News {
+  const News(this.kind, this.title, this.line);
+  final NewsKind kind;
+  final String title, line;
+
+  static News from(Map<String, dynamic> m) => News(
+    NewsKind.values.asNameMap()[m['kind']] ?? NewsKind.done,
+    m['title'] ?? '',
+    m['line'] ?? '',
+  );
+}

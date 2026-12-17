@@ -49,6 +49,7 @@ class DeskState {
       system = System.values.asNameMap()[m['system']] ?? System.windows,
       host = m['host'] ?? '',
       paused = m['paused'] ?? false,
+      claude = m['claude'] ?? '',
       shots = m['shots'] ?? '',
       adb = m['adb'] ?? false,
       problem = m['problem'] ?? '',
@@ -73,6 +74,7 @@ class DeskState {
       config = m['config'] == null ? null : Edit.from(m['config']);
 
   final String version, host, problem;
+  final String claude; // on, off, or empty when Claude Code is not here
   final String shots; // the folder for screenshots
   final System system;
   final bool paused, adb;
@@ -607,6 +609,15 @@ class Desk extends ChangeNotifier {
     if (!done) return;
     _drafts.updateAll((_, b) => to(b));
     say('Changed. They now save to your folder and copy');
+  }
+
+  Future<void> setClaude(bool on) async {
+    if (!await _do(() => channel.ask('claude', arg: on ? 'on' : 'off'))) return;
+    say(
+      on
+          ? 'Your phone shows a popup when Claude Code finishes'
+          : 'Claude Code no longer tells your phone',
+    );
   }
 
   Future<void> setContainers(String engine) async {

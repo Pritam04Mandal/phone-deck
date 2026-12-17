@@ -60,6 +60,7 @@ class PrefsView extends StatelessWidget {
                       style: t.style(15, color: t.muted, height: 1.4),
                     ),
                   ]),
+                  if (s.claude.isNotEmpty) _claude(s),
                 ],
               ),
             ),
@@ -132,6 +133,17 @@ class PrefsView extends StatelessWidget {
         ),
     ]);
   }
+
+  Widget _claude(DeskState s) => _Group('Claude Code', 'chat', 'green', [
+    SwitchLine(
+      'Popup on the phone',
+      detail:
+          'When Claude Code finishes or needs an answer, while Phone Deck is open on the phone. '
+          'This adds a hook to the settings of Claude Code.',
+      on: s.claude == 'on',
+      onChanged: desk.setClaude,
+    ),
+  ]);
 
   Widget _containers(DeckTheme t, Edit c) =>
       _Group('Containers', 'box', 'blue', [

@@ -178,6 +178,13 @@ void main() {
       expect(service.pages[0]['buttons'][5]['action']['run'][0], 'podman');
     });
 
+    test('turns the Claude Code popups on and off', () async {
+      await desk.setClaude(true);
+      expect(desk.state!.claude, 'on');
+      await desk.setClaude(false);
+      expect(desk.state!.claude, 'off');
+    });
+
     test('hotkey screenshots become ones that save and copy', () async {
       expect(desk.hotkeyShots, hasLength(1));
       await desk.convertShots();
