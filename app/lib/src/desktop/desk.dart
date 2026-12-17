@@ -49,6 +49,8 @@ class DeskState {
       system = System.values.asNameMap()[m['system']] ?? System.windows,
       host = m['host'] ?? '',
       paused = m['paused'] ?? false,
+      claude = m['claude'] ?? '',
+      shots = m['shots'] ?? '',
       adb = m['adb'] ?? false,
       problem = m['problem'] ?? '',
       phones = [
@@ -72,6 +74,8 @@ class DeskState {
       config = m['config'] == null ? null : Edit.from(m['config']);
 
   final String version, host, problem;
+  final String claude; // on, off, or empty when Claude Code is not here
+  final String shots; // the folder for screenshots
   final System system;
   final bool paused, adb;
   final List<Phone> phones;
@@ -90,6 +94,7 @@ class Desk extends ChangeNotifier {
     this.channel, {
     this.start,
     this.save,
+    this.pickFolder,
     Map<String, dynamic> saved = const {},
   }) {
     mode = Mode.values.asNameMap()[saved['mode']] ?? Mode.system;
@@ -99,6 +104,7 @@ class Desk extends ChangeNotifier {
   final Channel channel;
   final Future<bool> Function()? start; // starts the service, if it was found
   final void Function(Map<String, dynamic>)? save;
+  final Future<String?> Function(String now)? pickFolder; // asks the person
 
   late Mode mode; // light or dark, for this window
   late bool keep; // in the tray when the window closes
@@ -353,7 +359,7 @@ class Desk extends ChangeNotifier {
 
   void changeKind(Kind k) {
     if (k != act.kind) {
-      changeAct(Act(k, k == Kind.media ? mediaControls.keys.first : ''));
+      changeAct(Act(k, k.choices?.keys.first ?? ''));
     }
   }
 
@@ -446,7 +452,41 @@ class Desk extends ChangeNotifier {
   Future<void> renamePage(String name) async {
     final at = page;
     if (at >= pages.length || name.trim() == pages[at].name) return;
-    await _change((c) => c.pages[at] = PageSpec(name, c.pages[at].buttons));
+    await _change((c) => c.pages[at] = c.pages[at].but(name: name));
+  }
+
+  /// One page always stays on the phone, so the last one can be neither hidden nor deleted.
+  bool get canLeave =>
+      page < pages.length &&
+      (pages[page].hidden || pages.where((p) => !p.hidden).length > 1);
+
+  Future<void> hidePage(bool hidden) async {
+    final at = page, name = pages[at].name;
+    if (await _change((c) => c.pages[at] = c.pages[at].but(hidden: hidden))) {
+      say(hidden ? '$name is hidden on the phone' : '$name is on the phone');
+    }
+  }
+
+  /// What the open page does with containers, or null.
+  Boxes? get boxes => Boxes.of(buttons);
+
+  Future<void> changeBoxes({String? engine, String? name}) async {
+    final was = boxes, at = page;
+    if (was == null) return;
+    if (name != null && (name.trim().isEmpty || name.trim() == was.name)) {
+      return;
+    }
+    Spec to(Spec b) => was.change(b, engine: engine, name: name?.trim());
+    final ids = {for (final b in buttons) b.id};
+    final done = await _change((c) {
+      if (at >= c.pages.length) throw const Refusal('That page is gone');
+      c.pages[at] = c.pages[at].but(
+        buttons: [for (final b in c.pages[at].buttons) to(b)],
+      );
+    });
+    if (!done) return;
+    _drafts.updateAll((id, b) => ids.contains(id) ? to(b) : b);
+    notifyListeners();
   }
 
   Future<void> deletePage() async {
@@ -531,6 +571,60 @@ class Desk extends ChangeNotifier {
   }
 
   Future<void> pauseWhenLocked(bool v) => _change((c) => c.workWhenLocked = !v);
+
+  Future<void> setShots(String folder) async {
+    final f = folder.trim();
+    if (f == state?.shots) return;
+    await _change((c) => c.screenshots = f);
+  }
+
+  Future<void> chooseShots() async {
+    final f = await pickFolder?.call(state?.shots ?? '');
+    if (f != null) await setShots(f);
+  }
+
+  /// Buttons that take a screenshot by pressing a hotkey, so Windows decides where it goes.
+  Iterable<Spec> get hotkeyShots => [
+    for (final p in pages)
+      for (final b in p.buttons)
+        if (_takesShot(b.on(System.windows))) b,
+  ];
+
+  static bool _takesShot(Act? a) =>
+      a?.kind == Kind.hotkey &&
+      (a!.value.toLowerCase().contains('printscreen') ||
+          a.value.toLowerCase().replaceAll(' ', '') == 'win+shift+s');
+
+  Future<void> convertShots() async {
+    final ids = {for (final b in hotkeyShots) b.id};
+    const shot = Act(Kind.screenshot, 'screen');
+    Spec to(Spec b) =>
+        ids.contains(b.id) ? b.but(acts: {...b.acts, System.windows: shot}) : b;
+    final done = await _change(
+      (c) => c.pages = [
+        for (final p in c.pages)
+          p.but(buttons: [for (final b in p.buttons) to(b)]),
+      ],
+    );
+    if (!done) return;
+    _drafts.updateAll((_, b) => to(b));
+    say('Changed. They now save to your folder and copy');
+  }
+
+  Future<void> setClaude(bool on) async {
+    if (!await _do(() => channel.ask('claude', arg: on ? 'on' : 'off'))) return;
+    say(
+      on
+          ? 'Your phone shows a popup when Claude Code finishes'
+          : 'Claude Code no longer tells your phone',
+    );
+  }
+
+  Future<void> setContainers(String engine) async {
+    if (!await _change((c) => c.containers = engine)) return;
+    templates = const []; // the Containers template follows the choice
+    await refresh();
+  }
 
   /// Stops the service.
   Future<void> quit() async {

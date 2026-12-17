@@ -158,6 +158,18 @@ void main() {
     c.press('notepad');
     expect(c.keyState('notepad'), KeyState.running);
     await until(() => c.last?.line == 'Opened');
+
+    pc.live!.add(
+      jsonEncode({
+        'v': 1,
+        'type': 'news',
+        'news': {'kind': 'ask', 'title': 'Claude needs you', 'line': 'Yes?'},
+      }),
+    );
+    await until(() => c.news?.title == 'Claude needs you');
+    expect(c.news!.kind, NewsKind.ask);
+    c.closeNews();
+    expect(c.news, isNull);
     expect(pc.heard.last, {'v': 1, 'type': 'press', 'id': 'notepad'});
 
     await pc.stop();

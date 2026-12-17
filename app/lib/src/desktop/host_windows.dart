@@ -94,6 +94,7 @@ Future<void> runWindow(List<String> args) async {
   final desk = Desk(
     home.channel,
     start: home.start,
+    pickFolder: (now) => _window.invokeMethod<String>('folder', now),
     saved: home.read(),
     save: (m) {
       home.save(m);

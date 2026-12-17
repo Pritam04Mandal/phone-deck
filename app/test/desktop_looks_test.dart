@@ -41,7 +41,7 @@ void main() {
       }) async {
         final s = FakeService()..activity = samplePresses();
         service?.call(s);
-        final desk = Desk(s);
+        final desk = Desk(s, pickFolder: (_) async => null);
         await desk.refresh();
         desk.go(section);
         await desk.refresh();
@@ -72,6 +72,17 @@ void main() {
       await picture(
         '11-buttons-icons',
         act: () => t.tap(find.bySemanticsLabel('Icon, git')),
+      );
+      await picture(
+        '11-buttons-containers',
+        service: (s) =>
+            s.pages.add({'name': 'Containers', 'buttons': boxButtons()}),
+        then: (d) => d.choosePage(2),
+      );
+      await picture(
+        '11-buttons-hidden',
+        service: (s) => s.pages[1]['hidden'] = true,
+        then: (d) => d.choosePage(1),
       );
       await picture('12-templates', section: Section.templates);
       await picture('13-phones', section: Section.phones);

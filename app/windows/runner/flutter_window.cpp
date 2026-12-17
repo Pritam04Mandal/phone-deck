@@ -1,12 +1,15 @@
 #include "flutter_window.h"
 
 #include <dwmapi.h>
+#include <shobjidl.h>
 #include <flutter/standard_method_codec.h>
+#include <wrl/client.h>
 
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
 #include "tray_popup.h"
+#include "utils.h"
 
 namespace {
 
@@ -18,6 +21,33 @@ constexpr double kLeastHeight = 640;
 UINT TaskbarCreatedMessage() {
   static const UINT message = RegisterWindowMessage(L"TaskbarCreated");
   return message;
+}
+
+// Lets the person choose a folder, starting at |now|. Empty if they did not.
+std::string PickFolder(HWND owner, const std::string& now) {
+  using Microsoft::WRL::ComPtr;
+  ComPtr<IFileOpenDialog> dialog;
+  if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_ALL,
+                              IID_PPV_ARGS(&dialog)))) {
+    return "";
+  }
+  dialog->SetOptions(FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM);
+  wchar_t start[4096] = {};
+  MultiByteToWideChar(CP_UTF8, 0, now.c_str(), -1, start, 4095);
+  ComPtr<IShellItem> folder;
+  if (SUCCEEDED(SHCreateItemFromParsingName(start, nullptr,
+                                            IID_PPV_ARGS(&folder)))) {
+    dialog->SetFolder(folder.Get());
+  }
+  ComPtr<IShellItem> chosen;
+  wchar_t* path = nullptr;
+  if (FAILED(dialog->Show(owner)) || FAILED(dialog->GetResult(&chosen)) ||
+      FAILED(chosen->GetDisplayName(SIGDN_FILESYSPATH, &path))) {
+    return "";
+  }
+  const std::string result = Utf8FromUtf16(path);
+  CoTaskMemFree(path);
+  return result;
 }
 
 }  // namespace
@@ -59,6 +89,12 @@ bool FlutterWindow::OnCreate() {
       keep_ = *on;
     } else if (method == "dark" && on) {
       SetDark(*on);
+    } else if (method == "folder") {
+      const auto* now = std::get_if<std::string>(call.arguments());
+      const std::string folder = PickFolder(GetHandle(), now ? *now : "");
+      result->Success(folder.empty() ? flutter::EncodableValue()
+                                     : flutter::EncodableValue(folder));
+      return;
     } else if (method == "exit") {
       PostMessage(GetHandle(), kExitMessage, 0, 0);
     } else {

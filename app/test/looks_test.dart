@@ -24,6 +24,7 @@ void main() {
         bool setup = false,
         bool offline = false,
         bool result = false,
+        News? news,
         Live? live,
       }) async {
         final c = await online(live: live);
@@ -37,6 +38,7 @@ void main() {
           c.results['git'] = failed;
           c.shown = 'git';
         }
+        c.news = news;
         final s = Settings(saved: {'look': theme.look.name});
         if (panel != null) s.open(panel);
         await show(t, c, s, size: size, theme: theme);
@@ -65,6 +67,25 @@ void main() {
       await picture('07-offline', offline: true);
       await picture('08-settings', panel: Panel.settings);
       await picture('09-theme', panel: Panel.theme);
+      await picture(
+        '30-news',
+        live: sample,
+        news: const News(
+          NewsKind.done,
+          'Claude finished in phone-deck',
+          'The export button works on Safari now, and all tests pass.',
+        ),
+      );
+      await picture(
+        '30-news-wide',
+        live: sample,
+        size: wide,
+        news: const News(
+          NewsKind.ask,
+          'Claude needs you in phone-deck',
+          'Claude needs your permission to use Bash',
+        ),
+      );
       debugDisableShadows = true;
     });
   }

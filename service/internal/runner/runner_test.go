@@ -10,14 +10,14 @@ import (
 )
 
 func TestRun(t *testing.T) {
-	if r, err := Do(config.Action{Run: []string{"go", "env", "GOOS"}}); err != nil || r.Line == "" || r.Output == "" {
+	if r, err := Do(config.Action{Run: []string{"go", "env", "GOOS"}}, ""); err != nil || r.Line == "" || r.Output == "" {
 		t.Error(r, err)
 	}
 	// Arguments are passed as they are. No shell gets to read them.
-	if r, _ := Do(config.Action{Run: []string{"go", "env", "GOOS&&echo hacked"}}); r.Line == "hacked" {
+	if r, _ := Do(config.Action{Run: []string{"go", "env", "GOOS&&echo hacked"}}, ""); r.Line == "hacked" {
 		t.Error("a shell read the arguments")
 	}
-	r, err := Do(config.Action{Run: []string{"go", "nonsense"}})
+	r, err := Do(config.Action{Run: []string{"go", "nonsense"}}, "")
 	if err == nil || !strings.Contains(r.Output, "nonsense") {
 		t.Error("a failed command should keep its output", r, err)
 	}
@@ -27,7 +27,7 @@ func TestRun(t *testing.T) {
 		{Open: []string{"no-such-program-x"}},
 		{Run: []string{"go", "version"}, Dir: "/no/such/folder"},
 	} {
-		if _, err := Do(a); err == nil {
+		if _, err := Do(a, ""); err == nil {
 			t.Errorf("%+v should fail", a)
 		}
 	}
@@ -36,7 +36,7 @@ func TestRun(t *testing.T) {
 func TestRunUsesTheFolder(t *testing.T) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module found.me\n"), 0o600)
-	r, err := Do(config.Action{Run: []string{"go", "list", "-m"}, Dir: dir})
+	r, err := Do(config.Action{Run: []string{"go", "list", "-m"}, Dir: dir}, "")
 	if err != nil || r.Line != "found.me" {
 		t.Error(r, err)
 	}

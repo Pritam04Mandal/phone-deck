@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -18,6 +19,7 @@ import (
 
 	"phonedeck/service/internal/activity"
 	"phonedeck/service/internal/admin"
+	"phonedeck/service/internal/claude"
 	"phonedeck/service/internal/config"
 	"phonedeck/service/internal/control"
 	"phonedeck/service/internal/identity"
@@ -29,7 +31,7 @@ import (
 	"phonedeck/service/internal/usb"
 )
 
-const version = "0.1"
+const version = "0.2.0"
 
 const usage = `Phone Deck
 
@@ -95,6 +97,9 @@ func start(dir string, port int, adb, device string) error {
 			return admin.Manage(store, nil, r, show)
 		}
 		return err
+	case "claude":
+		tellPhones(dir)
+		return nil
 	case "activity":
 		n := 20
 		if flag.NArg() > 1 {
@@ -151,6 +156,9 @@ func serve(dir string, port int, adb string) error {
 	if err := config.EnsureExists(dir); err != nil {
 		return err
 	}
+	if err := config.Upgrade(dir); err != nil {
+		return err
+	}
 	cfg, err := config.Load(dir)
 	if err != nil {
 		return err
@@ -167,13 +175,19 @@ func serve(dir string, port int, adb string) error {
 	record := activity.Open(dir)
 	go tidy(ctx, record)
 	s := &server.Server{
-		Dir: dir, Cert: cert, Phones: store, Codes: pairing.New(), Do: runner.Do, Log: record,
+		Dir: dir, Cert: cert, Phones: store, Codes: pairing.New(), Do: press(dir), Log: record,
 		Tiles:  server.Tiles{SetVolume: platform.SetVolume, SetMic: platform.SetMic, TogglePlay: platform.TogglePlay},
 		Locked: platform.Locked,
 	}
+	s.Live.Engines = func() []string {
+		if c, err := config.Load(dir); err == nil && c.Containers != "" {
+			return []string{c.Containers}
+		}
+		return config.Engines
+	}
 	w := &usb.Watcher{ADB: adb, Port: port}
 	go w.Run(ctx)
-	desk := &admin.Admin{Server: s, USB: w, Version: version, Quit: stop}
+	desk := &admin.Admin{Server: s, USB: w, Version: version, Quit: stop, Claude: claudeHooks(dir)}
 	go control.Serve(ctl, func(r control.Request, reply func(control.Reply)) error {
 		return desk.Handle(ctx, r, reply)
 	})
@@ -192,6 +206,40 @@ func serve(dir string, port int, adb string) error {
 		log.Print("Stopped")
 		return nil
 	}
+}
+
+// press does what a button says, with the settings as they are at that moment.
+func press(dir string) func(config.Action) (runner.Result, error) {
+	return func(a config.Action) (runner.Result, error) {
+		c, err := config.Load(dir)
+		if err != nil {
+			return runner.Result{}, err
+		}
+		shots, err := c.ScreenshotFolder()
+		if err != nil {
+			return runner.Result{}, err
+		}
+		return runner.Do(a, shots)
+	}
+}
+
+// tellPhones is what Claude Code starts. It says nothing and never fails, because Claude Code would take that as an
+// answer or show it as an error. Phone Deck may well not be running.
+func tellPhones(dir string) {
+	if n, ok, err := claude.Read(os.Stdin); err == nil && ok {
+		b, _ := json.Marshal(n)
+		control.Call(dir, control.Request{Cmd: "news", Body: b}, func(string) {})
+	}
+}
+
+func claudeHooks(dir string) claude.Hooks {
+	h := claude.Hooks{Backup: filepath.Join(dir, "claude-settings.before.json"), Args: []string{"claude"}}
+	h.File, _ = claude.SettingsFile()
+	h.Exe, _ = os.Executable()
+	if base, err := os.UserConfigDir(); err != nil || dir != filepath.Join(base, "phonedeck") {
+		h.Args = []string{"-config", dir, "claude"}
+	}
+	return h
 }
 
 // tidy removes old activity when the service starts and every hour after that.

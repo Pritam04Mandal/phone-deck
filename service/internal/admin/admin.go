@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"phonedeck/service/internal/activity"
+	"phonedeck/service/internal/claude"
 	"phonedeck/service/internal/config"
 	"phonedeck/service/internal/control"
 	"phonedeck/service/internal/identity"
@@ -26,6 +27,7 @@ type Admin struct {
 	USB     *usb.Watcher
 	Version string
 	Quit    func()
+	Claude  claude.Hooks
 }
 
 // State is everything the window shows, apart from the activity list.
@@ -39,6 +41,8 @@ type State struct {
 	Phones  []Phone      `json:"phones"`
 	Plugged []Plugged    `json:"plugged"`
 	Config  *config.Edit `json:"config,omitempty"`
+	Shots   string       `json:"shots"`             // the folder for screenshots, also when none was chosen
+	Claude  string       `json:"claude,omitempty"`  // on or off. Empty when Claude Code is not on this computer
 	Problem string       `json:"problem,omitempty"` // what is wrong with config.json
 }
 
@@ -102,9 +106,13 @@ func (a *Admin) Handle(ctx context.Context, r control.Request, reply func(contro
 		give(outcome(s.Do(act)))
 		return nil
 	case "templates":
+		engine := (&config.Config{}).Engine()
+		if c, err := config.Load(s.Dir); err == nil {
+			engine = c.Engine()
+		}
 		list := []config.Template{}
 		for _, name := range config.Templates() {
-			t, err := config.GetTemplate(name)
+			t, err := config.GetTemplate(name, engine)
 			if err != nil {
 				return err
 			}
@@ -123,6 +131,22 @@ func (a *Admin) Handle(ctx context.Context, r control.Request, reply func(contro
 		return s.Log.Clear()
 	case "pause":
 		s.Pause(r.Arg == "on")
+		return nil
+	case "news":
+		var n claude.News
+		if err := json.Unmarshal(r.Body, &n); err != nil {
+			return errors.New("That could not be read")
+		}
+		s.Tell(n)
+		return nil
+	case "claude":
+		on := r.Arg == "on"
+		if err := a.Claude.Set(on); err != nil {
+			return err
+		}
+		if on {
+			s.Tell(claude.News{Kind: "done", Title: "Claude Code is connected", Line: "It will tell you here when it finishes or needs an answer"})
+		}
 		return nil
 	case "quit":
 		a.Quit()
@@ -144,6 +168,12 @@ func (a *Admin) state() State {
 		Version: a.Version, OS: platform.OSName, System: platform.OSKey, Paused: s.Paused(), ADB: a.USB.Works(),
 		Phones: []Phone{}, Plugged: []Plugged{},
 	}
+	if a.Claude.Installed() {
+		st.Claude = "off"
+		if a.Claude.On() {
+			st.Claude = "on"
+		}
+	}
 	on := s.Connected()
 	serials := map[string]bool{}
 	for _, p := range s.Phones.List() {
@@ -157,6 +187,7 @@ func (a *Admin) state() State {
 		st.Problem = err.Error()
 	} else {
 		st.Host = c.Name
+		st.Shots, _ = c.ScreenshotFolder()
 	}
 	if e, err := config.Current(s.Dir); err == nil {
 		st.Config = &e

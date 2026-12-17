@@ -68,6 +68,8 @@ class DeckConnection extends ChangeNotifier {
   bool _wantsLive = true;
   String? trouble; // why a tile did not work, for a moment
   Timer? _troubleEnds;
+  News? news; // shown over any screen, for a while
+  Timer? _newsEnds;
 
   /// What the tiles show, or null before the computer said anything.
   Live? get live =>
@@ -347,6 +349,8 @@ class DeckConnection extends ChangeNotifier {
           trouble = null;
           notifyListeners();
         });
+      case 'news':
+        _show(News.from(m['news'] ?? const {}));
       case 'status':
         _told = Live.from(m['live'] ?? const {});
       case 'result':
@@ -356,6 +360,23 @@ class DeckConnection extends ChangeNotifier {
       case 'refused':
         await _refused(m['reason']);
     }
+  }
+
+  void _show(News n) {
+    n.kind == NewsKind.done ? Buzz.lift() : Buzz.failed();
+    news = n;
+    _newsEnds?.cancel();
+    _newsEnds = Timer(
+      // A question waits longer, because Claude does too.
+      Duration(seconds: n.kind == NewsKind.ask ? 60 : 20),
+      closeNews,
+    );
+  }
+
+  void closeNews() {
+    _newsEnds?.cancel();
+    news = null;
+    notifyListeners();
   }
 
   Future<void> _refused(String? reason) async {
@@ -436,6 +457,7 @@ class DeckConnection extends ChangeNotifier {
   void dispose() {
     _stop();
     _patience?.cancel();
+    _newsEnds?.cancel();
     _troubleEnds?.cancel();
     super.dispose();
   }

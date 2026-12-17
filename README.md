@@ -74,6 +74,7 @@ A page holds up to six buttons. Each button has one action:
 | Press a hotkey | `"hotkey": "ctrl+shift+s"` |
 | Run a command | `"run": ["git", "pull"], "dir": "C:\\code\\my-project"` |
 | Media | `"media": "playpause"`, or `next`, `previous`, `volumeup`, `volumedown`, `mute`, `micmute` |
+| Take a screenshot | `"screenshot": "screen"` (the screen in use), or `all`, `window` |
 
 ```json
 {
@@ -91,6 +92,36 @@ A page holds up to six buttons. Each button has one action:
 - `mod` in a hotkey means Cmd on a Mac and Ctrl elsewhere.
 - Hotkeys and media keys work on Windows only so far. Windows ignores them while an app that runs as
   administrator is in front.
+
+## Screenshots
+
+A screenshot button saves a PNG and copies the picture, so it can be pasted straight away. The folder is in the
+window under Settings > Screenshots, and starts as the one Windows uses (Pictures > Screenshots). In `config.json` it
+is `screenshots`. A button that presses a hotkey such as `win+alt+printscreen` leaves the folder to Windows. Settings
+shows how many there are and can change them all. A game that takes over the whole screen may come out black. Borderless
+mode solves that.
+
+## Pages
+
+**Hide on phone** keeps a page on the computer but takes it off the phone. Its buttons cannot be pressed then. **Delete
+page** removes it. Both work for every page, as long as one stays on the phone.
+
+## Podman or Docker
+
+Settings > Containers chooses which one the live tile and new pages use. **Automatic** takes the one that answers, Podman
+first. A page with container buttons has a bar below them, to change Podman or Docker and the name of the container for
+the whole page at once.
+
+## Popups from Claude Code
+
+Settings > Claude Code turns them on. The phone then shows a popup when Claude Code finishes, stops with an error or
+waits for an answer, in the terminal and in the Code tab of the Claude app. Phone Deck has to be open on the phone.
+Normal chats in the Claude app are not covered.
+
+It adds [hooks](https://code.claude.com/docs/en/hooks) to `%USERPROFILE%\.claude\settings.json` that start
+`phonedeck.exe claude`, and leaves the rest of that file alone. The version from before is kept as
+`claude-settings.before.json` in the settings folder. Turning it off removes the hooks. After moving Phone Deck to
+another folder, turn it on again.
 
 ## Build and test
 
@@ -130,6 +161,7 @@ uses that package, and its Windows part would need Developer Mode, so `packages/
 | `service/internal/config`, `runner` | Buttons, and running what they do |
 | `service/internal/live` | Reads what the live tiles show |
 | `service/internal/activity` | The record of presses |
+| `service/internal/claude` | Popups from Claude Code, and its hooks |
 | `service/internal/platform` | Everything that differs between Windows, Mac and Linux |
 | `service/internal/control` | How `pair`, `phones` and `remove` reach the running service |
 | `app/` | The Flutter app: the Android app, and the window on the computer |
