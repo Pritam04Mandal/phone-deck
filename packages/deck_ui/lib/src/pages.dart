@@ -87,11 +87,15 @@ class SwipePages extends StatelessWidget {
         onHorizontalDragUpdate: (d) => slider.pull(d.delta.dx, box.maxWidth),
         onHorizontalDragEnd: (_) => slider.release(still: still),
         onHorizontalDragCancel: () => slider.release(still: still),
-        child: ClipRect(
-          clipper: _Spill(spill),
-          child: AnimatedBuilder(
-            animation: slider.at,
-            builder: (context, _) => Stack(
+        child: AnimatedBuilder(
+          animation: slider.at,
+          builder: (context, _) => ClipRect(
+            clipper: _Spill(spill),
+            // At rest nothing is cut off, so the glow of the keys fades out fully.
+            clipBehavior: slider.at.value == slider.at.value.roundToDouble()
+                ? Clip.none
+                : Clip.hardEdge,
+            child: Stack(
               clipBehavior: Clip.none,
               fit: StackFit.expand,
               children: [

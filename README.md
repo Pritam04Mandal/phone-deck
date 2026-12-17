@@ -1,6 +1,6 @@
 # Phone Deck
 
-An Android phone as a button panel for your computer. So far: every button type, over USB, on Windows.
+An Android phone as a button panel for your computer. So far: every button type and both themes, over USB, on Windows.
 
 ## Use it
 
@@ -23,6 +23,10 @@ Settings are in `%APPDATA%\phonedeck`. Edit `config.json` there to change button
 within a few seconds.
 
 `.\build\phonedeck.exe reset-buttons` goes back to the starter buttons and keeps a dated copy of yours.
+
+To move a button, hold it on the phone and drag. The new order is saved in `config.json`.
+
+Themes, light and dark, vibration and keeping the screen on are in the phone's Settings.
 
 ## Buttons
 
@@ -68,6 +72,7 @@ From the `app` folder:
 
 ```powershell
 flutter test
+flutter test --update-goldens   # only after a wanted change to how a screen looks
 flutter build apk --debug
 adb install -r build\app\outputs\flutter-apk\app-debug.apk
 ```
@@ -84,4 +89,6 @@ adb install -r build\app\outputs\flutter-apk\app-debug.apk
 | `service/internal/platform` | Everything that differs between Windows, Mac and Linux |
 | `service/internal/control` | How `pair`, `phones` and `remove` reach the running service |
 | `app/` | The Flutter Android app |
-| `packages/deck_ui/` | Colours, font, icons and keys, to be shared with the desktop app |
+| `packages/deck_ui/` | Themes, fonts, icons, keys and motion, to be shared with the desktop app |
+| `packages/deck_ui/lib/src/motion.dart` | Every speed, size and curve that moves |
+| `app/test/goldens/` | Pictures of every screen in every theme |

@@ -28,3 +28,6 @@ control.sock
 .claude/settings.local.json
 local.properties
 .flutter-plugins-dependencies
+
+# Written when a picture test fails
+app/test/failures/
