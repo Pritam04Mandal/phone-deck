@@ -1,6 +1,6 @@
 # Where the work stopped
 
-17 December 2026, phase 5 of `docs/technical-plan.md`: the desktop window on Windows. It is built and waits for Pritam to test it. Do not start phase 6 before they say so.
+18 December 2026, version 0.2.0: phase 5 of `docs/technical-plan.md`, the desktop window on Windows, plus what Pritam asked for after trying it. Do not start phase 6 before they say so.
 
 ## What is there
 
