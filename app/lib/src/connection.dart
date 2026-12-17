@@ -1,0 +1,288 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:deck_ui/deck_ui.dart';
+import 'package:flutter/foundation.dart';
+
+import 'models.dart';
+import 'phone.dart';
+import 'pinned_socket.dart';
+
+typedef Connect = Future<WebSocket> Function(int port, String fingerprint);
+
+/// The connection to the paired computer, and everything the screens show about it.
+class DeckConnection extends ChangeNotifier {
+  DeckConnection(this._vault, {Connect connect = connectPinned})
+    : _connect = connect;
+
+  final Vault _vault;
+  final Connect _connect;
+
+  bool loaded = false;
+  Computer? computer;
+  PairingLink? offer; // waiting for a yes or no
+  bool pairing = false;
+  bool online = false;
+  bool tried = false; // at least one attempt has ended since the app opened
+  Deck? deck;
+  String? notice;
+  String? lastResult;
+
+  final _keys = <String, KeyState>{};
+  final _timers = <String, Timer>{};
+  WebSocket? _ws;
+  int _run = 0; // a newer run makes every older one stop
+  bool _visible = false;
+  Completer<void>? _pause;
+
+  KeyState keyState(String id) => _keys[id] ?? KeyState.idle;
+
+  Future<void> load() async {
+    computer = await _vault.load();
+    loaded = true;
+    notifyListeners();
+    _start();
+  }
+
+  /// The connection is only kept while the app is on screen.
+  set visible(bool v) {
+    if (v == _visible) return;
+    _visible = v;
+    v ? _start() : _stop();
+  }
+
+  void receiveLink(String text) {
+    final link = PairingLink.parse(text);
+    if (link == null) {
+      notice = 'That pairing link is not valid.';
+    } else if (!pairing) {
+      offer = link;
+      notice = null;
+    }
+    notifyListeners();
+  }
+
+  void declineOffer() {
+    offer = null;
+    notifyListeners();
+  }
+
+  Future<void> acceptOffer() async {
+    final link = offer;
+    if (link == null || pairing) return;
+    _stop();
+    final run = _run;
+    pairing = true;
+    notice = null;
+    notifyListeners();
+    try {
+      await _session(run, link.port, link.fingerprint, {
+        'type': 'pair',
+        'code': link.code,
+      }, link);
+    } on WrongComputer {
+      if (run == _run) {
+        notice = 'A different computer answered, so nothing was paired.';
+      }
+    } catch (_) {
+      if (run == _run && pairing) {
+        notice =
+            'Could not reach ${link.name}. Check the cable and pair again.';
+      }
+    }
+    if (run != _run) return;
+    pairing = false;
+    if (offer == link) offer = null;
+    notifyListeners();
+    _start();
+  }
+
+  void retryNow() {
+    final p = _pause;
+    if (p != null && !p.isCompleted) p.complete();
+  }
+
+  void press(String id) {
+    final state = keyState(id);
+    if (!online || state == KeyState.running) return;
+    _send({
+      'type': 'press',
+      'id': id,
+      if (state == KeyState.confirm) 'confirmed': true,
+    });
+    _setKey(id, KeyState.running);
+  }
+
+  void _start() {
+    if (!_visible || !loaded || computer == null || pairing) return;
+    _stop();
+    unawaited(_keepConnected(_run));
+  }
+
+  void _stop() {
+    _run++;
+    pairing = false;
+    _ws?.close();
+    _ws = null;
+    _offline();
+    retryNow();
+  }
+
+  Future<void> _keepConnected(int run) async {
+    var wait = 1;
+    while (run == _run) {
+      final c = computer;
+      if (c == null) return;
+      try {
+        await _session(run, c.port, c.fingerprint, {
+          'type': 'hello',
+          'phone': c.phone,
+          'key': c.key,
+        }, null);
+        wait = 1;
+      } on WrongComputer {
+        if (run == _run) {
+          notice = 'This cable leads to a different computer from the one you paired.';
+        }
+      } catch (_) {
+        // Unplugged, or the service is not running. Keep trying.
+      }
+      if (run != _run) return;
+      tried = true;
+      _offline();
+      notifyListeners();
+      final pause = _pause = Completer<void>();
+      final timer = Timer(Duration(seconds: wait), retryNow);
+      await pause.future;
+      timer.cancel();
+      if (wait < 3) wait++;
+    }
+  }
+
+  /// One connection, from the first message until it closes.
+  Future<void> _session(
+    int run,
+    int port,
+    String fingerprint,
+    Map<String, Object> first,
+    PairingLink? link,
+  ) async {
+    final ws = await _connect(port, fingerprint);
+    if (run != _run) {
+      unawaited(ws.close());
+      return;
+    }
+    _ws = ws;
+    _send(first);
+    await for (final data in ws) {
+      if (run != _run) break;
+      await _handle(jsonDecode(data as String) as Map<String, dynamic>, link);
+      if (run != _run) break;
+      notifyListeners();
+    }
+    if (run == _run) _offline();
+  }
+
+  Future<void> _handle(Map<String, dynamic> m, PairingLink? link) async {
+    switch (m['type']) {
+      case 'paired' when link != null:
+        final c = Computer(
+          port: link.port,
+          fingerprint: link.fingerprint,
+          phone: m['phone'],
+          key: m['key'],
+          name: link.name,
+        );
+        await _vault.save(c);
+        computer = c;
+        pairing = false;
+        offer = null;
+      case 'deck':
+        deck = Deck.from(m);
+        online = true;
+        notice = null;
+        final c = computer;
+        if (c != null && c.name != deck!.name) {
+          computer = c.named(deck!.name);
+          await _vault.save(computer!);
+        }
+      case 'result':
+        _result(m);
+      case 'problem':
+        notice = m['line'];
+      case 'refused':
+        await _refused(m['reason']);
+    }
+  }
+
+  Future<void> _refused(String? reason) async {
+    switch (reason) {
+      case 'not_paired':
+        // Only the computer with the paired certificate can say this, so it is safe to believe.
+        final name = computer?.name ?? 'The computer';
+        computer = null;
+        deck = null;
+        online = false;
+        notice = '$name removed this phone. Pair again to use it.';
+        await _vault.clear();
+      case 'bad_code':
+        notice = 'That pairing code was already used or has expired. Run pair again on the computer.';
+      case 'version':
+        notice =
+            'The app and the computer have different versions. Update both.';
+      default:
+        notice = 'The computer could not finish pairing. Try again.';
+    }
+  }
+
+  void _result(Map<String, dynamic> m) {
+    final id = m['id'] as String? ?? '';
+    final line = m['line'] as String? ?? '';
+    String? label;
+    for (final p in deck?.pages ?? const <DeckPage>[]) {
+      for (final b in p.buttons) {
+        if (b.id == id) label = b.label;
+      }
+    }
+    lastResult = label == null ? line : '$label: $line';
+    switch (m['state']) {
+      case 'ok':
+        _setKey(id, KeyState.ok, const Duration(milliseconds: 950));
+      case 'confirm':
+        _setKey(id, KeyState.confirm, const Duration(seconds: 4));
+      default:
+        _setKey(id, KeyState.failed, const Duration(milliseconds: 2600));
+    }
+  }
+
+  void _setKey(String id, KeyState s, [Duration? until]) {
+    _timers.remove(id)?.cancel();
+    _keys[id] = s;
+    if (until != null) {
+      _timers[id] = Timer(until, () {
+        _keys.remove(id);
+        notifyListeners();
+      });
+    }
+    notifyListeners();
+  }
+
+  void _offline() {
+    online = false;
+    lastResult = null;
+    for (final t in _timers.values) {
+      t.cancel();
+    }
+    _timers.clear();
+    _keys.clear();
+  }
+
+  void _send(Map<String, Object> m) => _ws?.add(jsonEncode({'v': 1, ...m}));
+
+  @override
+  void dispose() {
+    _stop();
+    super.dispose();
+  }
+}

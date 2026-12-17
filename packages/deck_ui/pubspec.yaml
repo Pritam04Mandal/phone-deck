@@ -1,0 +1,23 @@
+name: deck_ui
+description: "Themes, keys and motion shared by the Phone Deck phone and desktop apps."
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_svg: ^2.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  fonts:
+    - family: Outfit
+      fonts:
+        - asset: fonts/Outfit.ttf
