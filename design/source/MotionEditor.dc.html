@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edit buttons in motion</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Bricolage+Grotesque:wght@600&display=swap">
+<style>
+body{margin:0}
+button{font:inherit;border:0;cursor:pointer;padding:0}
+button:active{transform:translateY(2px)}
+button:focus-visible{outline:3px solid #2F6BFF;outline-offset:2px}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}a:focus-visible{outline:3px solid #2F6BFF;outline-offset:2px}
+.deck{touch-action:none;user-select:none;-webkit-user-select:none}button:active{transform:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="box-sizing: border-box; min-height: 860px; padding: 20px 24px 24px; background: #0F1115; color: #FFFFFF; font-family: Outfit, sans-serif; display: flex; flex-direction: column; gap: 20px"><header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px"><span style="display: flex; align-items: center; gap: 12px; font-size: 21px; font-weight: 700"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="13" height="13" rx="4" fill="#1677FF"></rect><rect x="17" width="13" height="13" rx="4" fill="#FF8A00"></rect><rect y="17" width="13" height="13" rx="4" fill="#10B26C"></rect><rect x="17" y="17" width="13" height="13" rx="4" fill="#F0417C"></rect></svg>Phone Deck</span><nav style="display: flex; flex-wrap: wrap; gap: 4px"><a href="PcButtons.dc.html" style="height: 44px; padding: 0 18px; border-radius: 14px; display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 600; background: #FFFFFF; color: #0A0B0D"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 5h18v14H3zM3 9h18"></path></svg>Buttons</a><a href="PcTemplates.dc.html" style="height: 44px; padding: 0 18px; border-radius: 14px; display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 600; background: transparent; color: #FFFFFF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"></path></svg>Templates</a><a href="PcPhones.dc.html" style="height: 44px; padding: 0 18px; border-radius: 14px; display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 600; background: transparent; color: #FFFFFF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M7 3h10v18H7zM11 18h2"></path></svg>Phones</a><a href="PcActivity.dc.html" style="height: 44px; padding: 0 18px; border-radius: 14px; display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 600; background: transparent; color: #FFFFFF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 6h14M5 12h14M5 18h9"></path></svg>Activity</a><a href="PcSettings.dc.html" style="height: 44px; padding: 0 18px; border-radius: 14px; display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 600; background: transparent; color: #FFFFFF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5M9 14.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5"></path></svg>Settings</a></nav><span style="margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 15px; color: #2BE08A"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M7 3h10v18H7zM11 18h2"></path></svg>Pixel connected by USB</span></header><main style="flex: 1; display: flex; flex-wrap: wrap; gap: 16px">
+<section aria-label="Pages" style="box-sizing: border-box; flex: 1 1 200px; max-width: 240px; padding: 14px; border-radius: 22px; background: #1A1D23; display: flex; flex-direction: column; gap: 4px"><h2 style="margin: 4px 8px 8px; font-size: 15px; font-weight: 600; color: #B4BAC5">Pages</h2><button type="button" style="height: 50px; padding: 0 16px; border-radius: 14px; display: flex; align-items: center; justify-content: space-between; font-size: 17px; font-weight: 600; background: #262A32; color: #FFFFFF">Dev<span style="font-size: 14px; font-weight: 500; color: #B4BAC5">6 buttons</span></button><button type="button" style="height: 50px; padding: 0 16px; border-radius: 14px; display: flex; align-items: center; justify-content: space-between; font-size: 17px; font-weight: 600; background: transparent; color: #FFFFFF">Media<span style="font-size: 14px; font-weight: 500; color: #B4BAC5">6 buttons</span></button><button type="button" style="height: 50px; padding: 0 16px; border-radius: 14px; display: flex; align-items: center; justify-content: space-between; font-size: 17px; font-weight: 600; background: transparent; color: #FFFFFF">Calls<span style="font-size: 14px; font-weight: 500; color: #B4BAC5">6 buttons</span></button><div style="flex: 1; min-height: 16px"></div><a href="PcTemplates.dc.html" style="height: 48px; border-radius: 14px; background: #262A32; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 16px; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 5v14M5 12h14"></path></svg>Add a page</a></section>
+<section aria-label="Buttons on this page" style="flex: 999 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 14px"><div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px"><h1 style="margin: 0; font-size: 28px; font-weight: 700">Dev</h1><div style="display: flex; gap: 3px; padding: 3px; border-radius: 14px; background: #262A32"><sc-for list="{{ looks }}" as="t" hint-placeholder-count="2"><button type="button" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}" style="flex: 1; height: 40px; padding: 0 12px; border-radius: 11px; font-size: 15px; font-weight: 600; white-space: nowrap; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.n }}</button></sc-for></div></div>
+<div style="flex: 1; box-sizing: border-box; min-height: 420px; padding: 28px; border-radius: 26px; background: {{ ground }}; font-family: {{ face }}; position: relative"><div class="deck" onPointerDown="{{ start }}" onPointerMove="{{ move }}" onPointerUp="{{ end }}" onPointerCancel="{{ end }}" onKeyDown="{{ kd }}" style="position: absolute; inset: 28px"><span style="position: absolute; left: 0; top: 0; box-sizing: border-box; width: calc((100% - 36px) / 3); height: calc((100% - 18px) / 2); border-radius: 28px; border: 3px dashed #7A808C; translate: {{ slotT }}; opacity: {{ slotO }}; transition: opacity .2s"></span><sc-for list="{{ keys }}" as="k" hint-placeholder-count="6"><button type="button" data-k="{{ k.i }}" aria-pressed="{{ k.on }}" onClick="{{ k.pick }}" style="position: absolute; left: 0; top: 0; width: calc((100% - 36px) / 3); height: calc((100% - 18px) / 2); border-radius: 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-size: 18px; font-weight: 600; cursor: grab; box-shadow: {{ k.sh }}; background: {{ k.bg }}; color: {{ k.fg }}; translate: {{ k.tr }}; scale: {{ k.sc }}; rotate: {{ k.ro }}; z-index: {{ k.z }}; transition: {{ k.tt }}"><span style="display: flex; color: {{ k.ic }}"><svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ k.d }}"></path></svg></span>{{ k.name }}</button></sc-for></div></div>
+<p style="margin: 0; font-size: 15px; color: #B4BAC5">Drag a button to move it. Live tiles sit around these on the phone.</p></section>
+<section aria-label="Button settings" style="box-sizing: border-box; flex: 1 1 320px; max-width: 360px; padding: 20px; border-radius: 22px; background: #1A1D23; display: flex; flex-direction: column; gap: 15px">
+<div style="display: flex; flex-direction: column; gap: 7px"><label for="b-name" style="font-size: 14px; color: #B4BAC5">Name</label><input id="b-name" type="text" value="{{ name }}" onInput="{{ rename }}" style="box-sizing: border-box; width: 100%; height: 46px; padding: 0 14px; border: 0; border-radius: 12px; background: #262A32; color: #FFFFFF; font: inherit; font-size: 16px"></div>
+<div style="display: flex; flex-direction: column; gap: 7px"><span style="font-size: 14px; color: #B4BAC5">Colour</span><div style="display: flex; justify-content: space-between"><sc-for list="{{ colors }}" as="c" hint-placeholder-count="6"><button type="button" aria-label="{{ c.label }}" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}" style="width: 44px; height: 44px; border-radius: 14px; box-shadow: 0 0 0 2px #1A1D23, 0 0 0 5px {{ c.ring }}; background: {{ c.c }}"></button></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 7px"><label for="b-kind" style="font-size: 14px; color: #B4BAC5">What it does</label><select id="b-kind" value="{{ kind }}" style="box-sizing: border-box; width: 100%; height: 46px; padding: 0 14px; border: 0; border-radius: 12px; background: #262A32; color: #FFFFFF; font: inherit; font-size: 16px"><option>Open an app</option><option>Open a website</option><option>Press a hotkey</option><option>Run a command</option><option>Control media</option></select></div>
+<div style="display: flex; flex-direction: column; gap: 7px"><span style="font-size: 14px; color: #B4BAC5">Which computers</span><div style="display: flex; gap: 3px; padding: 3px; border-radius: 14px; background: #262A32"><sc-for list="{{ oses }}" as="t" hint-placeholder-count="2"><button type="button" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}" style="flex: 1; height: 40px; padding: 0 12px; border-radius: 11px; font-size: 14px; font-weight: 600; white-space: nowrap; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.n }}</button></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 7px"><label for="b-val" style="font-size: 14px; color: #B4BAC5">{{ field }}</label><input id="b-val" type="text" value="{{ value }}" style="box-sizing: border-box; width: 100%; height: 46px; padding: 0 14px; border: 0; border-radius: 12px; background: #262A32; color: #FFFFFF; font: inherit; font-size: 16px"></div>
+<sc-if value="{{ isCmd }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 7px"><label for="b-dir" style="font-size: 14px; color: #B4BAC5">Run it in this folder</label><input id="b-dir" type="text" value="~/projects/api" style="box-sizing: border-box; width: 100%; height: 46px; padding: 0 14px; border: 0; border-radius: 12px; background: #262A32; color: #FFFFFF; font: inherit; font-size: 16px"></div></sc-if>
+<div style="display: flex; align-items: center; gap: 12px"><div style="flex: 1"><div id="b-ask" style="font-size: 16px; font-weight: 600">Needs a second tap</div><div style="font-size: 14px; color: #B4BAC5">For anything risky</div></div><button type="button" role="switch" aria-labelledby="b-ask" aria-checked="{{ ask }}" onClick="{{ flip }}" style="width: 56px; height: 44px; padding: 6px 0; background: transparent"><span style="display: block; box-sizing: border-box; height: 32px; padding: 4px; border-radius: 16px; background: {{ askBg }}"><span style="display: block; width: 24px; height: 24px; border-radius: 12px; background: #0A0B0D; transform: {{ askX }}"></span></span></button></div>
+<div style="flex: 1"></div><div style="display: flex; gap: 10px"><button type="button" style="flex: 1; height: 50px; border-radius: 15px; background: #262A32; color: #FFFFFF; font-size: 16px; font-weight: 600">Test</button><button type="button" style="flex: 2; height: 50px; border-radius: 15px; background: #FFFFFF; color: #0A0B0D; font-size: 16px; font-weight: 600">Save button</button></div><button type="button" style="height: 44px; border-radius: 14px; background: transparent; color: #FF8F85; font-size: 16px; font-weight: 600">Delete button</button></section></main></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: 3, look: "lit", color: {}, name: {}, ask: { 5: true }, os: "All", order: [0, 1, 2, 3, 4, 5], drag: null, drop: null }; }
+  start = (e) => {
+    const b = e.target.closest("[data-k]"), el = e.currentTarget;
+    if (e.button || !b) return;
+    this.moved = false;
+    this.p = { el, id: e.pointerId, i: Number(b.getAttribute("data-k")), x: e.clientX, y: e.clientY, lx: e.clientX, k: el.getBoundingClientRect().width / el.offsetWidth || 1, w: el.offsetWidth, h: el.offsetHeight };
+  };
+  move = (e) => {
+    const p = this.p, s = this.state;
+    if (!p || e.pointerId !== p.id) return;
+    const dx = (e.clientX - p.x) / p.k, dy = (e.clientY - p.y) / p.k, v = (e.clientX - p.lx) / p.k;
+    p.lx = e.clientX;
+    if (!p.on) {
+      if (Math.hypot(dx, dy) < 6) return;
+      p.on = true; p.from = s.order.indexOf(p.i); this.moved = true;
+      try { p.el.setPointerCapture(p.id); } catch (err) { /* pointer already gone */ }
+    }
+    const clamp = (n, m) => Math.max(0, Math.min(m, Math.round(n)));
+    const to = clamp(p.from % 3 + dx / (p.w / 3), 2) + 3 * clamp(Math.floor(p.from / 3) + dy / (p.h / 2), 1);
+    const order = s.order.filter((x) => x !== p.i); order.splice(to, 0, p.i);
+    this.setState({ order, sel: p.i, drag: { i: p.i, from: p.from, dx, dy, tilt: Math.max(-7, Math.min(7, v * .8)) } });
+    clearTimeout(this.level); this.level = setTimeout(() => this.setState((q) => ({ drag: q.drag && { ...q.drag, tilt: 0 } })), 70);
+  };
+  end = () => {
+    const p = this.p; this.p = null;
+    if (p && p.on) { this.setState({ drag: null, drop: p.i }); clearTimeout(this.dropT); this.dropT = setTimeout(() => this.setState({ drop: null }), 420); }
+    setTimeout(() => { this.moved = false; }, 0);
+  };
+  keys = (e) => {
+    const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 }[e.key], b = e.target.closest("[data-k]");
+    if (!e.altKey || !by || !b) return;
+    e.preventDefault();
+    const i = Number(b.getAttribute("data-k")), order = this.state.order.filter((x) => x !== i), to = this.state.order.indexOf(i) + by;
+    if (to < 0 || to > 5) return;
+    order.splice(to, 0, i); this.setState({ order });
+  };
+  componentWillUnmount() { clearTimeout(this.level); clearTimeout(this.dropT); }
+  place(i, at) {
+    const s = this.state, d = s.drag && s.drag.i === i ? s.drag : null, spring = "cubic-bezier(.3,1.45,.5,1)";
+    return { tr: d ? at(d.from, d.dx, d.dy) : at(s.order.indexOf(i), 0, 0), sc: d ? "1.06" : s.drag ? ".96" : "1", ro: (d ? d.tilt : 0) + "deg", z: d || s.drop === i ? 5 : 1,
+      tt: (d ? "" : "translate .42s " + spring + ", ") + "scale .3s " + spring + ", rotate .22s ease-out, box-shadow .25s, background .25s, color .25s" };
+  }
+  renderVals() {
+    const s = this.state, IC = {"code": "M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16", "term": "M3 4h18v16H3zM7 9l3 3-3 3M13 15h4", "globe": "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M3 12h18M12 3c4 4 4 14 0 18M12 3c-4 4-4 14 0 18", "git": "M6 9v12M6 3a3 3 0 1 0 0 6a3 3 0 0 0 0-6M18 15a3 3 0 1 0 0 6a3 3 0 0 0 0-6M18 15V9a3 3 0 0 0-3-3h-3", "shot": "M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6", "redo": "M20 12a8 8 0 1 1-2.5-5.8M20 2v5h-5"};
+    const C = [["#1677FF", "#FFFFFF", "#1D5FE0", "Blue"], ["#10B26C", "#04150D", "#0B7A48", "Green"], ["#FF8A00", "#1F0F00", "#B84A00", "Orange"], ["#F0417C", "#22030D", "#C2185B", "Pink"], ["#19C5DB", "#02181B", "#00728A", "Cyan"], ["#3A3F49", "#FF9A8E", "#8E0F36", "Dark"]];
+    const K = [["VS Code", "code", "Open an app", "App", "code"], ["Terminal", "term", "Open an app", "App", "konsole"], ["Browser", "globe", "Open a website", "Address", "https://www.google.com"], ["Git pull", "git", "Run a command", "Command", "git pull"], ["Screenshot", "shot", "Press a hotkey", "Hotkey", "Print Screen"], ["Restart API", "redo", "Run a command", "Command", "podman restart api"]];
+    const lit = s.look === "lit", col = (i) => s.color[i] ?? i, name = (i) => s.name[i] ?? K[i][0];
+    const set = (k, v) => this.setState({ [k]: { ...s[k], [s.sel]: v } });
+    const seg = (on) => ({ on, bg: on ? "#FFFFFF" : "transparent", fg: on ? "#0A0B0D" : "#FFFFFF" });
+    const at = (n, dx, dy) => `calc(${n % 3 * 100}% + ${n % 3 * 18 + dx}px) calc(${Math.floor(n / 3) * 100}% + ${Math.floor(n / 3) * 18 + dy}px)`;
+    const k = K[s.sel], ask = !!s.ask[s.sel];
+    return {
+      start: this.start, move: this.move, end: this.end, kd: this.keys, slotO: s.drag ? 1 : 0, slotT: at(s.drag ? s.order.indexOf(s.drag.i) : 0, 0, 0),
+      keys: K.map((x, i) => ({ i, ...this.place(i, at), sh: s.drag && s.drag.i === i ? "0 26px 50px rgba(0,0,0,.55)" : "0 0 0 5px " + (lit ? "#0A0B0D" : "#E4E7EC") + ", 0 0 0 9px " + (i === s.sel ? (lit ? "#FFFFFF" : "#14151A") : "transparent"), name: name(i), d: IC[x[1]], on: i === s.sel, bg: lit ? C[col(i)][0] : "#FFFFFF", fg: lit ? C[col(i)][1] : "#14151A", ic: lit ? C[col(i)][1] : C[col(i)][2], ring: i === s.sel ? (lit ? "#FFFFFF" : "#14151A") : "transparent", pick: () => { if (!this.moved) this.setState({ sel: i }); } })),
+      colors: C.map((c, i) => ({ c: c[0], label: c[3], on: col(s.sel) === i, ring: col(s.sel) === i ? "#FFFFFF" : "transparent", pick: () => set("color", i) })),
+      looks: [["lit", "Lit keys"], ["block", "Colour blocks"]].map(([id, n]) => ({ n, ...seg(s.look === id), pick: () => this.setState({ look: id }) })),
+      oses: ["All", "Windows", "Mac", "Linux"].map((n) => ({ n, ...seg(s.os === n), pick: () => this.setState({ os: n }) })),
+      ground: lit ? "#0A0B0D" : "#E4E7EC", face: lit ? "Outfit, sans-serif" : "'Bricolage Grotesque', sans-serif",
+      name: name(s.sel), rename: (e) => set("name", e.target.value), kind: k[2], isCmd: k[3] === "Command", field: k[3], value: k[4],
+      ask, askBg: ask ? "#2BE08A" : "#5B616C", askX: ask ? "translateX(24px)" : "translateX(0)", flip: () => set("ask", !ask)
+    };
+  }
+}
+</script>
+</body>
+</html>

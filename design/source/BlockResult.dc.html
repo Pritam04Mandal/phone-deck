@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Command failed</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&display=swap">
+<style>
+body{margin:0}
+button{font:inherit;border:0;cursor:pointer;padding:0}
+button:active{transform:translateY(2px)}
+button:focus-visible{outline:3px solid #2F6BFF;outline-offset:2px}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}a:focus-visible{outline:3px solid #2F6BFF;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; font-family: 'Bricolage Grotesque', sans-serif; padding: 20px 18px; background: #E4E7EC; color: #14151A; display: flex; flex-direction: column; gap: 16px"><div style="display: flex; align-items: center; gap: 12px"><a href="BlockDeck.dc.html" aria-label="Back" style="width: 48px; height: 48px; flex: none; border-radius: 24px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M15 5l-7 7 7 7"></path></svg></a><h1 style="margin: 0; font-size: 26px; line-height: 1.1; font-weight: 700">Git pull</h1></div><div style="padding: 22px; border-radius: 26px; background: #FF5C38; color: #1D0500; display: flex; align-items: center; gap: 16px"><svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M6 9v12M6 3a3 3 0 1 0 0 6a3 3 0 0 0 0-6M18 15a3 3 0 1 0 0 6a3 3 0 0 0 0-6M18 15V9a3 3 0 0 0-3-3h-3"></path></svg><div role="status"><div style="font-size: 28px; line-height: 1.1; font-weight: 700">Failed</div><div style="margin-top: 4px; font-size: 15px">On archbox, after 2 seconds</div></div></div><h2 style="margin: 4px 0 0; font-size: 17px; font-weight: 600">What the computer said</h2><div style="flex: 1; box-sizing: border-box; padding: 18px; border-radius: 26px; background: #14151A; color: #E6E9EF; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; line-height: 1.6"><div style="color: #9FA7B5">$ git pull</div><div>Updating 4f1c2ab..9d03e71</div><div style="color: #FF9D94">error: Your local changes to the following files would be overwritten by merge:</div><div style="padding-left: 16px">src/app.module.ts</div><div>Aborting</div></div><button type="button" style="box-sizing: border-box; height: 58px; border-radius: 26px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 17px; font-weight: 600; background: #14151A; color: #FFFFFF">Run again</button><a href="BlockDeck.dc.html" style="box-sizing: border-box; height: 58px; border-radius: 26px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 17px; font-weight: 600; background: #FFFFFF; color: #14151A">Back to buttons</a></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

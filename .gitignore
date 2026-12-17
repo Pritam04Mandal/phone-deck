@@ -1,0 +1,30 @@
+# Local toolchains. Only the script that puts them on the path is kept.
+/tools/*
+!/tools/env.ps1
+
+# Build output
+/build/
+**/build/
+**/.dart_tool/
+*.exe
+*.apk
+*.aab
+
+# Never commit keys or a live config folder
+identity/
+phones.json
+activity.jsonl
+*.pem
+*.key
+*.jks
+*.keystore
+key.properties
+control.sock
+
+# Editors and local files
+.idea/
+*.iml
+.vscode/
+.claude/settings.local.json
+local.properties
+.flutter-plugins-dependencies

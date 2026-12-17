@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lit keys, landscape</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+button{font:inherit;border:0;cursor:pointer;padding:0}
+button:active{transform:translateY(2px)}
+button:focus-visible{outline:3px solid #2F6BFF;outline-offset:2px}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}
+input[type=range]{appearance:none;-webkit-appearance:none;margin:0;background:none;cursor:pointer}input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:1px;height:56px;border-radius:0;background:transparent}input[type=range]::-moz-range-thumb{border:0;width:1px;height:56px;border-radius:0;background:transparent}input[type=range]:focus-visible{outline:3px solid #fff}
+</style>
+</helmet>
+<div style="width: 844px; height: 390px; box-sizing: border-box; overflow: hidden; font-family: Outfit, sans-serif; padding: 16px; background: #0A0B0D; color: #FFFFFF; display: flex; gap: 12px">
+<div style="width: 262px; flex: none; display: flex; flex-direction: column; gap: 12px"><div style="display: flex; justify-content: space-between; align-items: center; height: 24px; color: #2BE08A"><span role="status" style="font-size: 15px; line-height: 18px; color: #2BE08A; white-space: nowrap">{{ line }}</span><span style="display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 21V4M9 7l3-3 3 3M12 17l-5-3v-3M12 14l5-3V8M6 8h2v3H6zM16 5h2v3h-2zM10.5 21h3"></path></svg>USB</span></div><div style="display: flex; gap: 4px; padding: 4px; border-radius: 27px; background: #1C1F25; flex: none"><sc-for list="{{ pcs }}" as="t" hint-placeholder-count="3"><button type="button" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}" style="flex: 1; height: 46px; border-radius: 23px; font-size: 14px; font-weight: 600; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.name }}</button></sc-for></div><div style="flex: 1; display: grid"><div style="box-sizing: border-box; border-radius: 22px; background: #1C1F25; box-shadow: inset 0 1px 0 rgba(255,255,255,.1); grid-column: span 1; padding: 14px; display: flex; align-items: center; gap: 12px"><svg width="76" height="76" viewBox="0 0 80 80" style="flex: none; border-radius: 14px" aria-hidden="true"><rect width="80" height="80" fill="#FF5C38"></rect><circle cx="52" cy="30" r="19" fill="#FFD84A"></circle><path d="M0 56Q20 40 40 54T80 48V80H0z" fill="#7A1746"></path><path d="M0 68Q24 56 46 66T80 62V80H0z" fill="#2B0B3A"></path></svg><div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 18px; font-weight: 600; white-space: nowrap">Late Shift</span><span style="font-size: 14px; color: #B4BAC5; white-space: nowrap">Sample track</span><button type="button" aria-label="{{ playLabel }}" onClick="{{ toggle }}" style="margin-top: 5px; width: 64px; height: 44px; border-radius: 22px; background: #FFFFFF; color: #0A0B0D; display: flex; align-items: center; justify-content: center"><sc-if value="{{ playing }}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"></path></svg></sc-if><sc-if value="{{ paused }}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"></path></svg></sc-if></button></div></div></div><div style="box-sizing: border-box; border-radius: 22px; background: #1C1F25; box-shadow: inset 0 1px 0 rgba(255,255,255,.1); height: 56px; flex: none; overflow: hidden; position: relative"><div style="position: absolute; left: 0; top: 0; bottom: 0; background: #FFFFFF; width: {{ volPct }}"></div><span style="position: absolute; left: 18px; top: 18px; font-size: 16px; line-height: 20px; font-weight: 700; color: #FFFFFF; mix-blend-mode: difference">Volume {{ vol }}</span><input type="range" min="0" max="100" aria-label="Volume" value="{{ vol }}" onInput="{{ setVol }}" style="position: absolute; inset: 0; width: 100%; height: 100%"></div><div style="display: flex; gap: 8px"><div style="display: flex; gap: 4px; padding: 4px; border-radius: 27px; background: #1C1F25; flex: none; flex: 1"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><button type="button" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}" style="flex: 1; height: 46px; border-radius: 23px; font-size: 14px; font-weight: 600; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.name }}</button></sc-for></div><a href="LitSettings.dc.html" aria-label="Settings" style="width: 54px; height: 54px; flex: none; border-radius: 27px; background: #1C1F25; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5M9 14.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5"></path></svg></a></div></div>
+<div style="flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{ keys }}" as="k" hint-placeholder-count="6"><button type="button" onClick="{{ k.press }}" style="box-sizing: border-box; border-radius: 22px; padding: 12px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-shadow: inset 0 2px 0 rgba(255,255,255,.28), inset 0 -3px 0 rgba(0,0,0,.18), 0 6px 22px {{ k.glow }}; background: {{ k.bg }}; color: {{ k.fg }}"><svg width="44" height="44" viewBox="0 0 24 24" fill="currentColor" fill-opacity="{{ k.fo }}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ k.d }}"></path></svg><span style="font-size: 15px; font-weight: 600">{{ k.label }}</span></button></sc-for><div style="box-sizing: border-box; border-radius: 22px; background: #1C1F25; box-shadow: inset 0 1px 0 rgba(255,255,255,.1); position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><div style="position: relative; width: 76px; height: 76px"><svg width="76" height="76" viewBox="0 0 60 60" fill="none" stroke-width="7" aria-hidden="true"><circle cx="30" cy="30" r="24" stroke="#343841"></circle><circle cx="30" cy="30" r="24" stroke="#FFB020" stroke-linecap="round" stroke-dasharray="{{ cpuRing }}" transform="rotate(-90 30 30)"></circle></svg><span style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700">{{ pc.cpu }}</span></div><span style="font-size: 14px; color: #B4BAC5">CPU %</span></div><div style="box-sizing: border-box; border-radius: 22px; background: #1C1F25; box-shadow: inset 0 1px 0 rgba(255,255,255,.1); position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><div style="position: relative; width: 76px; height: 76px"><svg width="76" height="76" viewBox="0 0 60 60" fill="none" stroke-width="7" aria-hidden="true"><circle cx="30" cy="30" r="24" stroke="#343841"></circle><circle cx="30" cy="30" r="24" stroke="#19C5DB" stroke-linecap="round" stroke-dasharray="{{ memRing }}" transform="rotate(-90 30 30)"></circle></svg><span style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700">{{ pc.mem }}</span></div><span style="font-size: 14px; color: #B4BAC5">Memory %</span></div><div style="box-sizing: border-box; border-radius: 22px; background: #1C1F25; box-shadow: inset 0 1px 0 rgba(255,255,255,.1); grid-column: span 3; padding: 16px; display: flex; flex-direction: column; justify-content: space-between"><div><div style="font-size: 14px; color: #B4BAC5">Containers</div><div style="font-size: 24px; font-weight: 700">{{ stack }}</div></div><div style="display: flex; gap: 6px"><sc-for list="{{ boxes }}" as="b" hint-placeholder-count="4"><div style="flex: 1; display: flex; flex-direction: column; gap: 5px; font-size: 13px"><div style="height: 8px; border-radius: 4px; background: {{ b.c }}"></div><span>{{ b.n }}</span></div></sc-for></div></div><button type="button" aria-pressed="{{ micOn }}" onClick="{{ mic }}" style="border-radius: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; box-shadow: inset 0 1px 0 rgba(255,255,255,.1); background: {{ micBg }}; color: {{ micFg }}"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3"></path></svg><span style="font-size: 15px; font-weight: 600">{{ micLabel }}</span></button>
+</div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { page: 'dev', pc: 'linux', playing: true, muted: false, vol: 62, armed: null, sent: null }; }
+  renderVals() {
+    const T = {"keys": [["#1677FF", "#FFFFFF", "rgba(22,119,255,.5)"], ["#10B26C", "#04150D", "rgba(16,178,108,.45)"], ["#FF8A00", "#1F0F00", "rgba(255,138,0,.45)"], ["#F0417C", "#22030D", "rgba(240,65,124,.45)"], ["#19C5DB", "#02181B", "rgba(25,197,219,.42)"], ["#2A2D34", "#FF7A6B", "rgba(0,0,0,0)"]], "armed": ["#FF3B30", "#1E0200", "rgba(255,59,48,.6)"], "micOn": ["#1C1F25", "#FFFFFF"], "micOff": ["#FF3B30", "#1E0200"], "up": "#2BE08A", "down": "#5B616C", "tabOn": ["#FFFFFF", "#0A0B0D"], "tabOff": ["transparent", "#B4BAC5"]};
+    const s = this.state;
+    const P = {
+      linux: { name: 'archbox', os: 'Arch Linux', cpu: 34, mem: 51, up: 4, shot: 'Meta Shift S' },
+      mac: { name: 'macbook', os: 'macOS', cpu: 18, mem: 73, up: 2, shot: 'Cmd Shift 4' },
+      win: { name: 'desktop', os: 'Windows 11', cpu: 57, mem: 44, up: 0, shot: 'Win Shift S' }
+    };
+    const I = {
+      code: ['M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16', 0], term: ['M5 4h14a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM7 9l3 3-3 3M13 15h4', .25],
+      globe: ['M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M3 12h18M12 3c4 4 4 14 0 18M12 3c-4 4-4 14 0 18', .18], pull: ['M6 9v12M6 3a3 3 0 1 0 0 6a3 3 0 0 0 0-6M18 15a3 3 0 1 0 0 6a3 3 0 0 0 0-6M18 15V9a3 3 0 0 0-3-3h-3', 0],
+      shot: ['M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6', 0],
+      redo: ['M20 12a8 8 0 1 1-2.5-5.8M20 2v5h-5', 0], lock: ['M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V8a4 4 0 0 1 8 0v3', .25],
+      prev: ['M19 5L9 12l10 7zM5 5v14', .3], next: ['M5 5l10 7-10 7zM19 5v14', .3], rec: ['M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6', .25],
+      scene: ['M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', .25], cam: ['M5 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM15 11l6-4v10l-6-4', .25],
+      share: ['M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 21h8M12 14V8M9 11l3-3 3 3', .18], chat: ['M6 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-7l-5 4v-4a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z', .25],
+      hand: ['M12 20V5M5 12l7-7 7 7', 0], exit: ['M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9', 0]
+    };
+    const K = {
+      dev: [['VS Code', 'code', 'open code'], ['Terminal', 'term', 'open terminal'], ['Browser', 'globe', 'open browser'], ['Git pull', 'pull', 'git pull'], ['Screenshot', 'shot', P[s.pc].shot], ['Restart API', 'redo', 'podman restart api', 1]],
+      media: [['Previous', 'prev', 'previous track'], ['Next', 'next', 'next track'], ['Record', 'rec', 'OBS record'], ['Scenes', 'scene', 'OBS next scene'], ['Screenshot', 'shot', P[s.pc].shot], ['Lock', 'lock', 'lock screen', 1]],
+      calls: [['Camera', 'cam', 'camera toggle'], ['Share', 'share', 'share screen'], ['Chat', 'chat', 'open chat'], ['Raise hand', 'hand', 'raise hand'], ['Screenshot', 'shot', P[s.pc].shot], ['Leave', 'exit', 'leave call', 1]]
+    };
+    const keys = K[s.page].map(([name, ic, cmd, danger], i) => {
+      const armed = s.armed === name;
+      const c = armed ? T.armed : T.keys[i];
+      return { label: armed ? 'Tap again' : name, d: I[ic][0], fo: I[ic][1], bg: c[0], fg: c[1], glow: c[2] || 'transparent',
+        press: () => (danger && !armed ? this.setState({ armed: name, sent: null }) : this.setState({ armed: null, sent: cmd })) };
+    });
+    const pc = P[s.pc];
+    const t = (on) => (on ? T.tabOn : T.tabOff);
+    const ring = (v) => `${(v * 1.508).toFixed(1)} 151`;
+    return {
+      keys, pc, cpuRing: ring(pc.cpu), memRing: ring(pc.mem),
+      playing: s.playing, paused: !s.playing, playLabel: s.playing ? 'Pause' : 'Play', toggle: () => this.setState({ playing: !s.playing, sent: 'play / pause' }),
+      vol: s.vol, volPct: s.vol + '%', setVol: (e) => this.setState({ vol: Number(e.target.value), sent: 'volume ' + e.target.value }),
+      micLabel: s.muted ? 'Mic muted' : 'Mic live', micOn: s.muted, micBg: (s.muted ? T.micOff : T.micOn)[0], micFg: (s.muted ? T.micOff : T.micOn)[1], mic: () => this.setState({ muted: !s.muted, sent: 'mic toggle' }),
+      boxes: ['api', 'web', 'db', 'redis'].map((n, i) => ({ n, c: i < pc.up ? T.up : T.down, o: i < pc.up ? 1 : .55 })),
+      stack: pc.up ? pc.up + ' running' : 'All stopped',
+      line: s.armed ? 'Tap again to run' : s.sent ? 'Sent: ' + s.sent : pc.os + ', ready',
+      pcs: Object.keys(P).map((id) => ({ name: P[id].name, on: id === s.pc, bg: t(id === s.pc)[0], fg: t(id === s.pc)[1], pick: () => this.setState({ pc: id, sent: null, armed: null }) })),
+      tabs: [['dev', 'Dev'], ['media', 'Media'], ['calls', 'Calls']].map(([id, name]) => ({ name, on: id === s.page, bg: t(id === s.page)[0], fg: t(id === s.page)[1], pick: () => this.setState({ page: id, armed: null }) }))
+    };
+  }
+}
+
+</script>
+</body>
+</html>

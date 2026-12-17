@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A0B0D">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Phone Deck</title>
+<link rel="icon" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="app" hidden>
+  <header><h1 id="name"></h1><p id="line" role="status"></p></header>
+  <nav id="pcs" class="bar" aria-label="Computers"></nav>
+  <section id="now" class="cell">
+    <svg viewBox="0 0 80 80" aria-hidden="true"><rect width="80" height="80" fill="#FF5C38"/><circle cx="52" cy="30" r="19" fill="#FFD84A"/><path d="M0 56Q20 40 40 54T80 48V80H0z" fill="#7A1746"/><path d="M0 68Q24 56 46 66T80 62V80H0z" fill="#2B0B3A"/></svg>
+    <div><b id="title"></b><span id="artist"></span><button id="play" type="button" aria-label="Play or pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playicon"/></svg></button></div>
+  </section>
+  <section id="keys"></section>
+  <section id="cpu" class="cell ring"></section>
+  <section id="mem" class="cell ring"></section>
+  <section id="stack" class="cell"><div><span>Containers</span><b id="running"></b></div><ul id="boxes"></ul></section>
+  <button id="mic" class="cell" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span></span></button>
+  <section id="vol" class="cell"><div id="fill"></div><label for="range">Volume <span id="level"></span></label><input id="range" type="range" min="0" max="100"></section>
+  <section id="volkeys"><button type="button" data-step="down">Volume down</button><button type="button" data-step="up">Volume up</button></section>
+  <nav id="tabs" class="bar" aria-label="Pages"></nav>
+</main>
+<main id="pair" hidden>
+  <h1 id="pairtitle">Pair a computer</h1>
+  <p id="pairhelp">Start Phone Deck on the computer, then scan its code with your camera. Or paste the link it shows here.</p>
+  <form id="pairform"><label for="link">Link from the computer</label><input id="link" type="url" autocomplete="off" autocapitalize="off" placeholder="http://192.168.1.20:7878/#t=…" required><p id="pairerror" role="alert"></p><button type="submit">Pair</button><button id="cancel" type="button">Cancel</button></form>
+  <ul id="known"></ul>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

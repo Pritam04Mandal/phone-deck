@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Theme</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+button{font:inherit;border:0;cursor:pointer;padding:0}
+button:active{transform:translateY(2px)}
+button:focus-visible{outline:3px solid #2F6BFF;outline-offset:2px}
+a{color:inherit;text-decoration:none}a:hover{color:inherit}a:focus-visible{outline:3px solid #2F6BFF;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; font-family: Outfit, sans-serif; padding: 20px 18px; background: #0A0B0D; color: #FFFFFF; display: flex; flex-direction: column; gap: 16px"><div style="display: flex; align-items: center; gap: 12px"><a href="LitSettings.dc.html" aria-label="Back" style="width: 48px; height: 48px; flex: none; border-radius: 24px; background: #1C1F25; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M15 5l-7 7 7 7"></path></svg></a><h1 style="margin: 0; font-size: 26px; line-height: 1.1; font-weight: 700">Theme</h1></div><div role="group" aria-label="Light or dark" style="display: flex; gap: 4px; padding: 4px; border-radius: 27px; background: #1C1F25"><sc-for list="{{ modes }}" as="t" hint-placeholder-count="3"><button type="button" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}" style="flex: 1; height: 46px; border-radius: 23px; font-size: 16px; font-weight: 600; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.name }}</button></sc-for></div><p style="margin: 0; font-size: 15px; line-height: 1.45; color: #B4BAC5">System follows your phone. Your buttons stay the same.</p><button type="button" aria-pressed="{{ lit.on }}" onClick="{{ lit.pick }}" style="box-sizing: border-box; flex: 1; padding: 12px; border-radius: 26px; border: 4px solid {{ lit.line }}; background: #1C1F25; color: #FFFFFF; display: flex; flex-direction: column; gap: 12px; text-align: left"><span style="flex: 1; width: 100%; display: flex"><span style="box-sizing: border-box; width: 100%; height: 100%; padding: 14px; border-radius: 18px; background: #0A0B0D; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 8px"><span style="grid-column: span 3; border-radius: 10px; background: #2A2D34; display: block"></span><span style="grid-column: span 3; border-radius: 10px; background: #2A2D34; display: block"></span><span style="border-radius: 10px; background: #1677FF; display: block; box-shadow: 0 2px 12px #1677FF88"></span><span style="border-radius: 10px; background: #10B26C; display: block; box-shadow: 0 2px 12px #10B26C88"></span><span style="border-radius: 10px; background: #FF8A00; display: block; box-shadow: 0 2px 12px #FF8A0088"></span><span style="border-radius: 10px; background: #F0417C; display: block; box-shadow: 0 2px 12px #F0417C88"></span><span style="border-radius: 10px; background: #19C5DB; display: block; box-shadow: 0 2px 12px #19C5DB88"></span><span style="border-radius: 10px; background: #2A2D34; display: block; box-shadow: 0 2px 12px #2A2D3488"></span></span></span><span style="width: 100%; box-sizing: border-box; padding: 0 6px 4px; display: flex; justify-content: space-between; align-items: center; font-size: 19px; font-weight: 700">Lit keys<span style="font-size: 15px; font-weight: 600; color: #B4BAC5">{{ lit.mark }}</span></span></button><button type="button" aria-pressed="{{ block.on }}" onClick="{{ block.pick }}" style="box-sizing: border-box; flex: 1; padding: 12px; border-radius: 26px; border: 4px solid {{ block.line }}; background: #1C1F25; color: #FFFFFF; display: flex; flex-direction: column; gap: 12px; text-align: left"><span style="flex: 1; width: 100%; display: flex"><span style="box-sizing: border-box; width: 100%; height: 100%; padding: 14px; border-radius: 18px; background: #101216; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 8px"><span style="grid-column: span 2; grid-row: span 2; border-radius: 12px; background: #FFC933; display: block"></span><span style="grid-column: span 2; border-radius: 12px; background: #FF5C38; display: block"></span><span style="border-radius: 10px; background: #3A3F49; display: block"></span><span style="border-radius: 10px; background: #3A3F49; display: block"></span><span style="border-radius: 10px; background: #BDEB4B; display: block"></span><span style="border-radius: 10px; background: #3A3F49; display: block"></span><span style="grid-column: span 2; border-radius: 12px; background: #2B46E5; display: block"></span></span></span><span style="width: 100%; box-sizing: border-box; padding: 0 6px 4px; display: flex; justify-content: space-between; align-items: center; font-size: 19px; font-weight: 700">Colour blocks<span style="font-size: 15px; font-weight: 600; color: #B4BAC5">{{ block.mark }}</span></span></button><a href="LitSettings.dc.html" style="box-sizing: border-box; height: 58px; border-radius: 22px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 17px; font-weight: 600; background: #FFFFFF; color: #0A0B0D">Done</a></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { mode: "System", sel: "lit" }; }
+  renderVals() {
+    const r = (id) => ({ on: this.state.sel === id, line: this.state.sel === id ? "#FFFFFF" : "transparent", mark: this.state.sel === id ? "In use" : "Tap to use", pick: () => this.setState({ sel: id }) });
+    const m = (n) => ({ name: n, on: this.state.mode === n, bg: this.state.mode === n ? "#FFFFFF" : "transparent", fg: this.state.mode === n ? "#0A0B0D" : "#FFFFFF", pick: () => this.setState({ mode: n }) });
+    return { lit: r("lit"), block: r("block"), modes: ["System", "Light", "Dark"].map(m) };
+  }
+}
+</script>
+</body>
+</html>
