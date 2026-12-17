@@ -12,7 +12,16 @@
 
 # Never commit keys or a live config folder
 identity/
+!/service/internal/identity/
 phones.json
+config.json
+config.before-*.json
+config.previous.json
+.env
+.env.*
+*.p12
+*.pfx
+*.bundle
 activity.jsonl
 *.pem
 *.key

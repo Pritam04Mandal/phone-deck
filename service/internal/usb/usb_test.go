@@ -6,7 +6,7 @@ import (
 )
 
 func TestReadList(t *testing.T) {
-	body := "c4f1250a               device product:OP535DL1 model:CPH2381 device:OP535DL1 transport_id:1\n" +
+	body := "0a1b2c3d               device product:OP535DL1 model:CPH2381 device:OP535DL1 transport_id:1\n" +
 		"emulator-5554\tunauthorized transport_id:2\n"
 	r := strings.NewReader("0000" + "0086" + body + "zzzz")
 	if l, err := readList(r); err != nil || len(l) != 0 {
@@ -19,7 +19,7 @@ func TestReadList(t *testing.T) {
 	if err != nil || len(l) != 2 {
 		t.Fatal(l, err)
 	}
-	if l[0] != (Device{"c4f1250a", "device", "CPH2381"}) || l[1].State != "unauthorized" {
+	if l[0] != (Device{"0a1b2c3d", "device", "CPH2381"}) || l[1].State != "unauthorized" {
 		t.Errorf("%+v", l)
 	}
 	if _, err := readList(r); err == nil {
