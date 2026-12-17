@@ -1,6 +1,7 @@
 # Phone Deck
 
-An Android phone as a button panel for your computer. So far: every button type and both themes, over USB, on Windows.
+An Android phone as a button panel for your computer. So far: every button type, both themes and
+live tiles, over USB, on Windows.
 
 ## Use it
 
@@ -27,6 +28,25 @@ within a few seconds.
 To move a button, hold it on the phone and drag. The new order is saved in `config.json`.
 
 Themes, light and dark, vibration and keeping the screen on are in the phone's Settings.
+
+## Live tiles
+
+CPU, memory, containers, volume, microphone and the current song. The computer only measures while a phone shows
+them. Turn them off with "Show live tiles" in the phone's Settings.
+
+- Containers come from Podman or Docker. The tile says "Not available" when neither is running. Nothing is started.
+- The microphone tile mutes the Windows default microphone, for every app.
+- The song comes from the Windows media controls, so any app that shows up there works.
+
+## Activity
+
+Every press is written to `activity.jsonl` in the settings folder, with its result and output. Entries are removed
+after 7 days. Moving the volume is not written down.
+
+```powershell
+.\build\phonedeck.exe activity
+.\build\phonedeck.exe activity 100
+```
 
 ## Buttons
 
@@ -86,6 +106,8 @@ adb install -r build\app\outputs\flutter-apk\app-debug.apk
 | `service/internal/usb` | Finds phones through adb |
 | `service/internal/pairing`, `phones`, `identity` | One-time codes, hashed keys, certificate |
 | `service/internal/config`, `runner` | Buttons, and running what they do |
+| `service/internal/live` | Reads what the live tiles show |
+| `service/internal/activity` | The record of presses |
 | `service/internal/platform` | Everything that differs between Windows, Mac and Linux |
 | `service/internal/control` | How `pair`, `phones` and `remove` reach the running service |
 | `app/` | The Flutter Android app |

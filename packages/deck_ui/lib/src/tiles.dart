@@ -183,6 +183,7 @@ class LoadTile extends StatelessWidget {
               DeckIcon('usb', color: ink),
             ],
           ),
+          const SizedBox(height: 4),
           Expanded(
             child: Align(
               alignment: Alignment.bottomLeft,
@@ -249,31 +250,37 @@ class SongTile extends StatelessWidget {
     return t.lit ? _lit(context, t) : _blocks(context, t);
   }
 
-  Widget _texts(DeckTheme t, double size, int weight, Color ink, Color soft) =>
-      Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            _title,
-            maxLines: t.lit ? 1 : 2,
-            overflow: TextOverflow.ellipsis,
-            style: t.style(size, weight: weight, color: ink, height: 1.2),
+  Widget _texts(
+    DeckTheme t,
+    double size,
+    int weight,
+    Color ink,
+    Color soft, {
+    int lines = 1,
+  }) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        _title,
+        maxLines: lines,
+        overflow: TextOverflow.ellipsis,
+        style: t.style(size, weight: weight, color: ink, height: 1.2),
+      ),
+      if (artist.isNotEmpty)
+        Text(
+          artist,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: t.style(
+            14,
+            weight: t.lit ? 500 : 600,
+            color: soft,
+            height: 1.2,
           ),
-          if (artist.isNotEmpty)
-            Text(
-              artist,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: t.style(
-                14,
-                weight: t.lit ? 500 : 600,
-                color: soft,
-                height: 1.2,
-              ),
-            ),
-        ],
-      );
+        ),
+    ],
+  );
 
   Widget _button(Size size, Paint2 paint) => Springy(
     label: playing ? 'Pause' : 'Play',
@@ -348,26 +355,42 @@ class SongTile extends StatelessWidget {
     final paint = t.alarm;
     return _Panel(
       color: paint.fill,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned(right: -24, top: -42, child: _Record(playing)),
-          Positioned(
-            left: 18,
-            right: _open ? 64 : 18,
-            bottom: 18,
-            child: _texts(t, 18, 700, paint.ink, paint.ink),
-          ),
-          if (_open)
-            Positioned(
-              right: 12,
-              bottom: 12,
-              child: _button(
-                const Size.square(48),
-                const Paint2(Color(0xFFFFFFFF), Color(0xFF14151A)),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final scaler = MediaQuery.textScalerOf(context);
+          // The record ends 114 below the top edge. In a low tile it shrinks, so it never covers the text.
+          final free = box.maxHeight - 22 - scaler.scale(14) * 1.2;
+          final line = scaler.scale(18) * 1.2;
+          final lines = free - 2 * line >= 85 ? 2 : 1;
+          final size = ((free - lines * line) / 114).clamp(.3, 1.0);
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              Positioned(
+                right: -24 * size,
+                top: -42 * size,
+                width: 156 * size,
+                height: 156 * size,
+                child: FittedBox(child: _Record(playing)),
               ),
-            ),
-        ],
+              Positioned(
+                left: 18,
+                right: _open ? 64 : 18,
+                bottom: 18,
+                child: _texts(t, 18, 700, paint.ink, paint.ink, lines: lines),
+              ),
+              if (_open)
+                Positioned(
+                  right: 12,
+                  bottom: 12,
+                  child: _button(
+                    const Size.square(48),
+                    const Paint2(Color(0xFFFFFFFF), Color(0xFF14151A)),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -791,7 +814,10 @@ class ContainersTile extends StatelessWidget {
                 Text(
                   boxes == null
                       ? _none
-                      : [for (final b in some) b.name].join(', '),
+                      : [
+                          for (final b in some)
+                            if (b.up || running == 0) b.name,
+                        ].join(', '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: t.style(14, weight: 600, color: ink),

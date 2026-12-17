@@ -464,7 +464,10 @@ class _DeckViewState extends State<DeckView>
         constraints: BoxConstraints(minHeight: height ?? 0),
         child: Tile(
           color: t.status.fill,
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          padding: EdgeInsets.symmetric(
+            horizontal: 18,
+            vertical: lines == null ? 14 : 6,
+          ),
           child: Align(
             alignment: Alignment.centerLeft,
             heightFactor: height == null ? null : 1,
