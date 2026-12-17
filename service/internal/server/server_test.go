@@ -363,3 +363,29 @@ func TestPauseStopsEveryButton(t *testing.T) {
 		t.Fatal("it ran")
 	}
 }
+
+func TestLockedComputerRunsNothing(t *testing.T) {
+	r := newRig(t)
+	locked := true
+	r.Locked = func() bool { return locked }
+	_, _, c := r.pair()
+	press := func() out {
+		c.send(`{"v":1,"type":"press","id":"safe"}`)
+		for {
+			if o, _ := c.next(); o.Type == "result" {
+				return o
+			}
+		}
+	}
+	if o := press(); o.State != "failed" || o.Line != "The computer is locked" || r.count() != 0 {
+		t.Fatalf("%+v", o)
+	}
+	e, _ := config.Current(r.Dir)
+	e.WorkWhenLocked = true
+	if err := config.Apply(r.Dir, e); err != nil {
+		t.Fatal(err)
+	}
+	if o := press(); o.State != "ok" || r.count() != 1 {
+		t.Fatalf("%+v", o)
+	}
+}

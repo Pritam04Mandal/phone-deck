@@ -1,0 +1,12 @@
+{
+  "title": "Media",
+  "about": "Playback, full screen and lock",
+  "pages": [{ "name": "Media", "buttons": [
+    { "id": "previous", "label": "Previous", "icon": "previous", "color": "blue", "action": { "media": "previous" } },
+    { "id": "play", "label": "Play", "icon": "play", "color": "green", "action": { "media": "playpause" } },
+    { "id": "next", "label": "Next", "icon": "next", "color": "orange", "action": { "media": "next" } },
+    { "id": "full", "label": "Full screen", "icon": "expand", "color": "pink", "action": { "hotkey": "f" } },
+    { "id": "video", "label": "YouTube", "icon": "camera", "color": "cyan", "action": { "url": "https://www.youtube.com" } },
+    { "id": "lock", "label": "Lock", "icon": "lock", "color": "dark", "confirm": true, "windows": { "run": ["rundll32.exe", "user32.dll,LockWorkStation"] }, "mac": { "hotkey": "ctrl+cmd+q" }, "linux": { "run": ["loginctl", "lock-session"] } }
+  ] }]
+}

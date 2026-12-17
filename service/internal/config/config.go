@@ -59,6 +59,8 @@ type Config struct {
 	Version int    `json:"version"`
 	Name    string `json:"name"` // empty means the computer's own name
 	Pages   []Page `json:"pages"`
+	// WorkWhenLocked lets buttons run while this computer is locked.
+	WorkWhenLocked bool `json:"workWhenLocked,omitempty"`
 }
 
 // Kind names the one thing the action does, or "" if it is empty or does several.

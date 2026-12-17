@@ -15,6 +15,8 @@ type Edit struct {
 	Revision string `json:"revision"` // the version the window was looking at
 	Name     string `json:"name"`     // empty means the computer's own name
 	Pages    []Page `json:"pages"`
+	// WorkWhenLocked is off unless it is chosen, so a locked computer runs nothing.
+	WorkWhenLocked bool `json:"workWhenLocked"`
 }
 
 // ErrChanged means someone else, such as a phone moving a button, changed the file first.
@@ -25,7 +27,7 @@ func Current(dir string) (Edit, error) {
 	changing.Lock()
 	defer changing.Unlock()
 	c, was, err := read(dir)
-	return Edit{Revision: revision(was), Name: c.Name, Pages: c.Pages}, err
+	return Edit{Revision: revision(was), Name: c.Name, Pages: c.Pages, WorkWhenLocked: c.WorkWhenLocked}, err
 }
 
 // Apply saves an edit. The version before it is kept as config.previous.json.
@@ -49,7 +51,7 @@ func Apply(dir string, e Edit) error {
 			}
 		}
 	}
-	c.Name, c.Pages = strings.TrimSpace(e.Name), e.Pages
+	c.Name, c.Pages, c.WorkWhenLocked = strings.TrimSpace(e.Name), e.Pages, e.WorkWhenLocked
 	if err := c.check(); err != nil {
 		return err
 	}
@@ -71,6 +73,3 @@ func (a Action) Check() error {
 	}
 	return nil
 }
-
-// TemplatePages returns the pages of a template, to show before adding them.
-func TemplatePages(name string) ([]Page, error) { return templatePages(name) }

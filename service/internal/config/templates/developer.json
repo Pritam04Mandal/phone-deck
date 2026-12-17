@@ -1,0 +1,12 @@
+{
+  "title": "Developer",
+  "about": "Editor, terminal, git and screenshots",
+  "pages": [{ "name": "Developer", "buttons": [
+    { "id": "code", "label": "VS Code", "icon": "code", "color": "blue", "action": { "open": ["code"] }, "mac": { "open": ["open", "-a", "Visual Studio Code"] } },
+    { "id": "terminal", "label": "Terminal", "icon": "terminal", "color": "green", "windows": { "open": ["powershell.exe"], "dir": "~" }, "mac": { "open": ["open", "-a", "Terminal"] }, "linux": { "open": ["x-terminal-emulator"], "dir": "~" } },
+    { "id": "browser", "label": "Browser", "icon": "globe", "color": "orange", "action": { "url": "https://www.google.com" } },
+    { "id": "pull", "label": "Git pull", "icon": "git", "color": "pink", "action": { "run": ["git", "pull"], "dir": "~" } },
+    { "id": "screenshot", "label": "Screenshot", "icon": "screenshot", "color": "cyan", "action": { "hotkey": "win+shift+s" }, "mac": { "hotkey": "cmd+shift+4" }, "linux": { "hotkey": "printscreen" } },
+    { "id": "restart", "label": "Restart API", "icon": "restart", "color": "dark", "confirm": true, "action": { "run": ["podman", "restart", "api"] } }
+  ] }]
+}

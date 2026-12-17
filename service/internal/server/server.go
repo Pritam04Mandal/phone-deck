@@ -96,6 +96,7 @@ type Server struct {
 	Live   live.Board
 	Log    *activity.Log
 	Tiles  Tiles
+	Locked func() bool // whether this computer is locked. Nil means it cannot tell
 
 	mu     sync.Mutex
 	live   map[*conn]bool
@@ -106,7 +107,21 @@ type Server struct {
 func (s *Server) Pause(on bool) { s.paused.Store(on) }
 func (s *Server) Paused() bool  { return s.paused.Load() }
 
-var errPaused = errors.New("Paused on the computer")
+var (
+	errPaused = errors.New("Paused on the computer")
+	errLocked = errors.New("The computer is locked")
+)
+
+// stopped says why nothing may run now, or nil.
+func (s *Server) stopped(workWhenLocked bool) error {
+	if s.Paused() {
+		return errPaused
+	}
+	if !workWhenLocked && s.Locked != nil && s.Locked() {
+		return errLocked
+	}
+	return nil
+}
 
 // Connected returns the ids of the phones that are connected now.
 func (s *Server) Connected() map[string]bool {
@@ -345,8 +360,8 @@ func sendLive(ctx context.Context, c *conn, news <-chan live.Status) {
 // Moving the volume has no name and is not written down, because one drag is many small steps.
 func (s *Server) tile(ctx context.Context, c *conn, name string, do func() error) {
 	began := time.Now()
-	err := errPaused
-	if !s.Paused() {
+	cfg, err := config.Load(s.Dir)
+	if err = s.stopped(err == nil && cfg.WorkWhenLocked); err == nil {
 		err = do()
 	}
 	s.Live.Refresh()
@@ -380,14 +395,14 @@ func (s *Server) press(ctx context.Context, c *conn, m in) {
 	result := func(state, line string) {
 		send(ctx, c, out{Type: "result", ID: m.ID, State: state, Line: line})
 	}
-	if s.Paused() {
-		result("failed", errPaused.Error())
-		return
-	}
 	cfg, err := config.Load(s.Dir)
 	if err != nil {
 		log.Print(err)
 		result("failed", "config.json on the computer has a mistake")
+		return
+	}
+	if err := s.stopped(cfg.WorkWhenLocked); err != nil {
+		result("failed", err.Error())
 		return
 	}
 	b := cfg.Find(m.ID)

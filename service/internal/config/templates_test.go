@@ -8,9 +8,7 @@ import (
 func TestTemplates(t *testing.T) {
 	for _, name := range Templates() {
 		dir := t.TempDir()
-		if err := EnsureExists(dir); err != nil {
-			t.Fatal(err)
-		}
+		os.WriteFile(path(dir), []byte(`{"version":1,"pages":[{"name":"Mine","buttons":[{"id":"editor","label":"E","action":{"media":"mute"}}]}]}`), 0o600)
 		before, _ := os.ReadFile(path(dir))
 		added, kept, err := AddTemplate(dir, name)
 		if err != nil || len(added) == 0 {
@@ -22,6 +20,9 @@ func TestTemplates(t *testing.T) {
 		c, err := Load(dir)
 		if err != nil {
 			t.Fatal(err)
+		}
+		if i, _ := GetTemplate(name); i.Title == "" || i.About == "" {
+			t.Error(name, "has no title or description")
 		}
 		if c.Find("editor") == nil {
 			t.Error("an old button is gone")

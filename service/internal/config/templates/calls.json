@@ -1,0 +1,12 @@
+{
+  "title": "Video calls",
+  "about": "Mic, camera, chat and raise hand in Google Meet",
+  "pages": [{ "name": "Calls", "buttons": [
+    { "id": "mic", "label": "Mute mic", "icon": "mic", "color": "blue", "action": { "media": "micmute" } },
+    { "id": "camera", "label": "Camera", "icon": "camera", "color": "green", "action": { "hotkey": "mod+e" } },
+    { "id": "hand", "label": "Raise hand", "icon": "hand", "color": "orange", "action": { "hotkey": "ctrl+alt+h" }, "mac": { "hotkey": "ctrl+cmd+h" } },
+    { "id": "chat", "label": "Chat", "icon": "chat", "color": "pink", "action": { "hotkey": "ctrl+alt+c" }, "mac": { "hotkey": "ctrl+cmd+c" } },
+    { "id": "meet", "label": "Open Meet", "icon": "globe", "color": "cyan", "action": { "url": "https://meet.google.com" } },
+    { "id": "leave", "label": "Leave", "icon": "exit", "color": "dark", "confirm": true, "action": { "hotkey": "mod+w" } }
+  ] }]
+}

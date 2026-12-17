@@ -35,6 +35,7 @@ type State struct {
 	System  string       `json:"system"` // "windows", as in config.json
 	Host    string       `json:"host"`   // the name phones see
 	Paused  bool         `json:"paused"`
+	ADB     bool         `json:"adb"` // the USB tool works
 	Phones  []Phone      `json:"phones"`
 	Plugged []Plugged    `json:"plugged"`
 	Config  *config.Edit `json:"config,omitempty"`
@@ -54,12 +55,6 @@ type Plugged struct {
 	Name   string `json:"name"`
 	Ready  bool   `json:"ready"` // false until the phone allows this computer
 	Paired bool   `json:"paired"`
-}
-
-// Template is a ready-made set of pages.
-type Template struct {
-	Name  string        `json:"name"`
-	Pages []config.Page `json:"pages"`
 }
 
 // Outcome is what trying a button gave.
@@ -107,13 +102,13 @@ func (a *Admin) Handle(ctx context.Context, r control.Request, reply func(contro
 		give(outcome(s.Do(act)))
 		return nil
 	case "templates":
-		list := []Template{}
+		list := []config.Template{}
 		for _, name := range config.Templates() {
-			pages, err := config.TemplatePages(name)
+			t, err := config.GetTemplate(name)
 			if err != nil {
 				return err
 			}
-			list = append(list, Template{name, pages})
+			list = append(list, t)
 		}
 		give(list)
 		return nil
@@ -146,7 +141,7 @@ func outcome(r runner.Result, err error) Outcome {
 func (a *Admin) state() State {
 	s := a.Server
 	st := State{
-		Version: a.Version, OS: platform.OSName, System: platform.OSKey, Paused: s.Paused(),
+		Version: a.Version, OS: platform.OSName, System: platform.OSKey, Paused: s.Paused(), ADB: a.USB.Works(),
 		Phones: []Phone{}, Plugged: []Plugged{},
 	}
 	on := s.Connected()

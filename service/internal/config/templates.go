@@ -25,20 +25,31 @@ func Templates() []string {
 	return names
 }
 
-func templatePages(name string) (pages []Page, err error) {
+// Template is a ready-made set of pages.
+type Template struct {
+	Name  string `json:"name,omitempty"` // of the file
+	Title string `json:"title"`
+	About string `json:"about"`
+	Pages []Page `json:"pages"`
+}
+
+// GetTemplate reads one, to show before adding it.
+func GetTemplate(name string) (t Template, err error) {
 	if !slices.Contains(Templates(), name) {
-		return nil, fmt.Errorf("there is no template %q. Choose from: %s", name, strings.Join(Templates(), ", "))
+		return t, fmt.Errorf("there is no template %q. Choose from: %s", name, strings.Join(Templates(), ", "))
 	}
 	b, err := templates.ReadFile("templates/" + name + ".json")
 	if err != nil {
-		return nil, err
+		return t, err
 	}
-	return pages, json.Unmarshal(b, &pages)
+	err = json.Unmarshal(b, &t)
+	t.Name = name
+	return t, err
 }
 
 // AddTemplate puts the pages of a template after the existing ones, and keeps a copy of the old file.
 func AddTemplate(dir, name string) (added []string, kept string, err error) {
-	pages, err := templatePages(name)
+	t, err := GetTemplate(name)
 	if err != nil {
 		return nil, "", err
 	}
@@ -56,7 +67,7 @@ func AddTemplate(dir, name string) (added []string, kept string, err error) {
 			used[b.ID] = true
 		}
 	}
-	for _, p := range pages {
+	for _, p := range t.Pages {
 		if have[p.Name] {
 			continue
 		}

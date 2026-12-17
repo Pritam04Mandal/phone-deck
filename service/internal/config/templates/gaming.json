@@ -1,4 +1,7 @@
-[
+{
+"title": "Gaming",
+"about": "Mic, clips, recording and game launchers",
+"pages": [
   {
     "name": "Gaming",
     "buttons": [
@@ -22,3 +25,4 @@
     ]
   }
 ]
+}

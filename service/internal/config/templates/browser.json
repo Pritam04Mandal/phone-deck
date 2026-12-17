@@ -1,0 +1,12 @@
+{
+  "title": "Browser",
+  "about": "Tabs, search, bookmarks and reload",
+  "pages": [{ "name": "Browser", "buttons": [
+    { "id": "tab", "label": "New tab", "icon": "window", "color": "blue", "action": { "hotkey": "mod+t" } },
+    { "id": "find", "label": "Search", "icon": "search", "color": "green", "action": { "hotkey": "mod+f" } },
+    { "id": "save", "label": "Bookmark", "icon": "star", "color": "orange", "action": { "hotkey": "mod+d" } },
+    { "id": "reload", "label": "Reload", "icon": "restart", "color": "pink", "action": { "hotkey": "mod+r" } },
+    { "id": "home", "label": "Browser", "icon": "globe", "color": "cyan", "action": { "url": "https://www.google.com" } },
+    { "id": "close", "label": "Close tab", "icon": "exit", "color": "dark", "action": { "hotkey": "mod+w" } }
+  ] }]
+}

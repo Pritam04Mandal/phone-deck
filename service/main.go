@@ -168,7 +168,8 @@ func serve(dir string, port int, adb string) error {
 	go tidy(ctx, record)
 	s := &server.Server{
 		Dir: dir, Cert: cert, Phones: store, Codes: pairing.New(), Do: runner.Do, Log: record,
-		Tiles: server.Tiles{SetVolume: platform.SetVolume, SetMic: platform.SetMic, TogglePlay: platform.TogglePlay},
+		Tiles:  server.Tiles{SetVolume: platform.SetVolume, SetMic: platform.SetMic, TogglePlay: platform.TogglePlay},
+		Locked: platform.Locked,
 	}
 	w := &usb.Watcher{ADB: adb, Port: port}
 	go w.Run(ctx)

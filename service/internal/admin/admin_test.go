@@ -150,7 +150,7 @@ func TestPhonesAndPause(t *testing.T) {
 func TestTemplatesAndActivity(t *testing.T) {
 	d := newDesk(t)
 	got, err := d.ask("templates", "", nil)
-	if err != nil || len(got[0].Data.([]Template)) != len(config.Templates()) {
+	if err != nil || len(got[0].Data.([]config.Template)) != len(config.Templates()) {
 		t.Fatalf("%v %v", got, err)
 	}
 	d.Server.Log.Add(activity.Entry{Time: time.Now(), Button: "A", OK: true})

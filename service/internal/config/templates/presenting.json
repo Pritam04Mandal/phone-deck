@@ -1,0 +1,12 @@
+{
+  "title": "Presenting",
+  "about": "Move slides, start the show, keep time",
+  "pages": [{ "name": "Presenting", "buttons": [
+    { "id": "back", "label": "Back", "icon": "previous", "color": "blue", "action": { "hotkey": "left" } },
+    { "id": "next", "label": "Next slide", "icon": "next", "color": "green", "action": { "hotkey": "right" } },
+    { "id": "show", "label": "Start show", "icon": "play", "color": "orange", "action": { "hotkey": "f5" }, "mac": { "hotkey": "cmd+shift+enter" } },
+    { "id": "full", "label": "Full screen", "icon": "expand", "color": "pink", "action": { "hotkey": "f11" }, "mac": { "hotkey": "ctrl+cmd+f" } },
+    { "id": "timer", "label": "Timer", "icon": "timer", "color": "cyan", "action": { "open": ["gnome-clocks"] }, "windows": { "open": ["ms-clock:"] }, "mac": { "open": ["open", "-a", "Clock"] } },
+    { "id": "end", "label": "End show", "icon": "exit", "color": "dark", "action": { "hotkey": "esc" } }
+  ] }]
+}

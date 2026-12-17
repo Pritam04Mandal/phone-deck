@@ -1,0 +1,12 @@
+{
+  "title": "Containers",
+  "about": "Start, stop and check Podman or Docker",
+  "pages": [{ "name": "Containers", "buttons": [
+    { "id": "list", "label": "List", "icon": "box", "color": "blue", "action": { "run": ["podman", "ps", "--all"] } },
+    { "id": "start", "label": "Start API", "icon": "play", "color": "green", "action": { "run": ["podman", "start", "api"] } },
+    { "id": "stop", "label": "Stop API", "icon": "stop", "color": "orange", "confirm": true, "action": { "run": ["podman", "stop", "api"] } },
+    { "id": "restart", "label": "Restart API", "icon": "restart", "color": "pink", "confirm": true, "action": { "run": ["podman", "restart", "api"] } },
+    { "id": "logs", "label": "Logs", "icon": "lines", "color": "cyan", "action": { "run": ["podman", "logs", "--tail", "20", "api"] } },
+    { "id": "usage", "label": "Usage", "icon": "terminal", "color": "dark", "action": { "run": ["podman", "stats", "--no-stream"] } }
+  ] }]
+}

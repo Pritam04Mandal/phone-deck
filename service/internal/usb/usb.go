@@ -34,6 +34,20 @@ type Watcher struct {
 
 	mu      sync.Mutex
 	devices map[string]Device
+	works   bool
+}
+
+// Works says whether adb was found and is answering.
+func (w *Watcher) Works() bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.works
+}
+
+func (w *Watcher) setWorks(v bool) {
+	w.mu.Lock()
+	w.works = v
+	w.mu.Unlock()
 }
 
 // Run follows adb until ctx ends, restarting it if it stops.
@@ -41,6 +55,7 @@ func (w *Watcher) Run(ctx context.Context) {
 	problem := ""
 	for ctx.Err() == nil {
 		err := w.follow(ctx)
+		w.setWorks(false)
 		w.update(ctx, nil)
 		if ctx.Err() != nil {
 			return
@@ -78,6 +93,7 @@ func (w *Watcher) follow(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
+		w.setWorks(true)
 		w.update(ctx, list)
 	}
 }
