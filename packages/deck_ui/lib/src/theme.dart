@@ -245,6 +245,72 @@ class DeckTheme {
     },
   );
 
+  /// The window on the computer. Its keys are the ones of Lit keys.
+  static const deskDark = DeckTheme._(
+    look: Look.lit,
+    brightness: Brightness.dark,
+    background: Color(0xFF0F1115),
+    surface: Color(0xFF1A1D23),
+    text: _white,
+    muted: Color(0xFFB4BAC5),
+    main: Paint2(_white, Color(0xFF0A0B0D)),
+    good: Color(0xFF2BE08A),
+    bad: Color(0xFFFF8F85),
+    radius: 26,
+    gap: 16,
+    track: Color(0xFF262A32),
+    tabOff: _white,
+    raised: Color(0xFF262A32),
+    dashes: Color(0xFF343841),
+    output: Color(0xFF0A0B0D),
+    done: _litDone,
+    waiting: Paint2(Color(0xFF262A32), _white),
+    alarm: Paint2(Color(0xFFFFB020), Color(0xFF1F0F00)),
+    worked: Paint2(Color(0xFF262A32), _white),
+    picture: Paint2(Color(0xFF262A32), _white),
+    status: Paint2(Color(0xFF262A32), _white),
+    toggle: Paint2(Color(0xFF2BE08A), Color(0xFF0A0B0D)),
+    themeTile: _litPink,
+    hot: _litHot,
+    lift: _litLift,
+    keys: _deskKeys,
+  );
+
+  static const deskLight = DeckTheme._(
+    look: Look.lit,
+    brightness: Brightness.light,
+    background: Color(0xFFE9ECF1),
+    surface: _white,
+    text: _black,
+    muted: Color(0xFF4A4E57),
+    main: Paint2(_black, _white),
+    good: Color(0xFF0B6B3F),
+    bad: Color(0xFFB3172F),
+    radius: 26,
+    gap: 16,
+    track: Color(0xFFD8DDE6),
+    tabOff: _black,
+    raised: Color(0xFFD8DDE6),
+    dashes: Color(0xFFC9CED8),
+    output: Color(0xFF0A0B0D),
+    done: _litDone,
+    waiting: Paint2(Color(0xFFD8DDE6), _black),
+    alarm: Paint2(Color(0xFFFFB020), Color(0xFF1F0F00)),
+    worked: Paint2(Color(0xFFD8DDE6), _black),
+    picture: Paint2(Color(0xFFD8DDE6), _black),
+    status: Paint2(Color(0xFFD8DDE6), _black),
+    toggle: Paint2(Color(0xFF2BE08A), Color(0xFF0A0B0D)),
+    themeTile: _litPink,
+    hot: _litHot,
+    lift: _blocksLift,
+    keys: _deskKeys,
+  );
+
+  static const _deskKeys = {
+    ..._litKeys,
+    'dark': KeyLook(Color(0xFF3A3F49), Color(0xFFFF9A8E)),
+  };
+
   static const _white = Color(0xFFFFFFFF);
   static const _black = Color(0xFF14151A);
   static const _blockDark = Color(0xFF23262D);

@@ -1,0 +1,539 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:deck_ui/deck_ui.dart';
+import 'package:flutter/widgets.dart';
+
+import '../settings.dart' show Mode;
+import 'channel.dart';
+import 'config.dart';
+
+enum Section {
+  buttons('Buttons', 'window'),
+  templates('Templates', 'box'),
+  phones('Phones', 'phone'),
+  activity('Activity', 'lines'),
+  settings('Settings', 'settings');
+
+  const Section(this.label, this.icon);
+  final String label;
+  final String icon;
+}
+
+typedef Phone = ({String id, String name, DateTime paired, bool connected});
+typedef Plugged = ({String serial, String name, bool ready, bool paired});
+typedef Template = ({String title, String about, List<PageSpec> pages});
+
+/// One press in the activity list.
+class Entry {
+  Entry(Map<String, dynamic> m)
+    : time = DateTime.parse(m['time']).toLocal(),
+      phone = m['phone'] ?? '',
+      button = m['button'] ?? '',
+      id = m['id'] ?? '',
+      ok = m['ok'] ?? false,
+      ms = m['ms'] ?? 0,
+      line = m['line'] ?? '',
+      output = m['output'] ?? '';
+
+  final DateTime time;
+  final String phone, button, id, line, output;
+  final bool ok;
+  final int ms;
+}
+
+/// What the service last said.
+class DeskState {
+  DeskState(Map<String, dynamic> m)
+    : version = m['version'] ?? '',
+      system = System.values.asNameMap()[m['system']] ?? System.windows,
+      host = m['host'] ?? '',
+      paused = m['paused'] ?? false,
+      adb = m['adb'] ?? false,
+      problem = m['problem'] ?? '',
+      phones = [
+        for (final p in m['phones'] ?? const [])
+          (
+            id: p['id'],
+            name: p['name'],
+            paired: DateTime.parse(p['paired']).toLocal(),
+            connected: p['connected'],
+          ),
+      ],
+      plugged = [
+        for (final p in m['plugged'] ?? const [])
+          (
+            serial: p['serial'],
+            name: p['name'],
+            ready: p['ready'],
+            paired: p['paired'],
+          ),
+      ],
+      config = m['config'] == null ? null : Edit.from(m['config']);
+
+  final String version, host, problem;
+  final System system;
+  final bool paused, adb;
+  final List<Phone> phones;
+  final List<Plugged> plugged;
+  final Edit? config;
+
+  List<Phone> get connected => [
+    for (final p in phones)
+      if (p.connected) p,
+  ];
+}
+
+/// Everything the window shows, and every change it can ask for.
+class Desk extends ChangeNotifier {
+  Desk(
+    this.channel, {
+    this.start,
+    this.save,
+    Map<String, dynamic> saved = const {},
+  }) {
+    mode = Mode.values.asNameMap()[saved['mode']] ?? Mode.system;
+    keep = saved['keep'] as bool? ?? true;
+  }
+
+  final Channel channel;
+  final Future<bool> Function()? start; // starts the service, if it was found
+  final void Function(Map<String, dynamic>)? save;
+
+  late Mode mode; // light or dark, for this window
+  late bool keep; // in the tray when the window closes
+  Look look = Look.lit; // of the preview
+
+  DeskState? state;
+  bool running = true;
+  bool starting = false;
+  Section section = Section.buttons;
+
+  int page = 0;
+  String? chosen; // a button id
+  System system = System.all; // whose action is being changed
+  final _drafts = <String, Spec>{};
+  Spec? fresh; // a new button that was never saved
+  int _freshPage = 0;
+
+  List<Template> templates = const [];
+  List<Entry> activity = const [];
+  bool failedOnly = false;
+  Entry? entry;
+
+  String? pairing; // what to do now, while a phone is being paired
+  ({String text, bool ok})? toast;
+  Timer? _timer, _toast;
+  Future<void>? _asking;
+  bool _gone = false;
+
+  @override
+  void dispose() {
+    _gone = true;
+    _timer?.cancel();
+    _toast?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_gone) super.notifyListeners();
+  }
+
+  /// Keeps the window up to date while it can be seen.
+  void follow(bool on) {
+    _timer?.cancel();
+    if (!on) return;
+    refresh();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (_asking == null) refresh();
+    });
+  }
+
+  /// Waits for a question that is already on its way, because its answer may be older than a change.
+  Future<void> refresh() async {
+    while (_asking != null) {
+      await _asking;
+    }
+    await (_asking = _refresh().whenComplete(() => _asking = null));
+  }
+
+  Future<void> _refresh() async {
+    try {
+      final first = state == null;
+      state = DeskState(await channel.ask('state'));
+      running = true;
+      starting = false;
+      if (templates.isEmpty) {
+        templates = [
+          for (final t in await channel.ask('templates') ?? const [])
+            (
+              title: t['title'],
+              about: t['about'],
+              pages: [for (final p in t['pages']) PageSpec.from(p)],
+            ),
+        ];
+      }
+      if (section == Section.activity) await _readActivity();
+      if (first) {
+        if (state!.phones.isEmpty) section = Section.phones;
+        choosePage(0);
+      }
+      _tidy();
+    } on NotRunning {
+      running = false;
+    } on Refusal catch (e) {
+      say(e.message, ok: false);
+    }
+    notifyListeners();
+  }
+
+  Future<void> _readActivity() async {
+    activity = [
+      for (final e in await channel.ask('activity') ?? const []) Entry(e),
+    ];
+    final was = entry;
+    entry =
+        activity.where((e) => e.time == was?.time).firstOrNull ??
+        shownActivity.firstOrNull;
+  }
+
+  Future<void> startService() async {
+    starting = true;
+    notifyListeners();
+    if (!await (start?.call() ?? Future.value(false))) {
+      starting = false;
+      return say('The service was not found next to this app', ok: false);
+    }
+    for (var i = 0; i < 20; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      await refresh();
+      if (running) return;
+    }
+    starting = false;
+    say('The service did not start', ok: false);
+  }
+
+  void say(String text, {bool ok = true}) {
+    toast = (text: text, ok: ok);
+    _toast?.cancel();
+    _toast = Timer(const Duration(seconds: 5), () {
+      toast = null;
+      notifyListeners();
+    });
+    notifyListeners();
+  }
+
+  /// Asks for one change. A refusal is shown, and false is returned.
+  Future<bool> _do(Future<void> Function() f) async {
+    try {
+      await f();
+      await refresh();
+      return true;
+    } on Refusal catch (e) {
+      say(e.message, ok: false);
+    } on NotRunning {
+      running = false;
+      notifyListeners();
+    }
+    return false;
+  }
+
+  /// Changes the newest config, so a button moved on the phone meanwhile is not lost.
+  Future<bool> _change(void Function(Edit c) f) => _do(() async {
+    final c = DeskState(await channel.ask('state')).config;
+    if (c == null) throw const Refusal('config.json has a mistake in it');
+    f(c);
+    await channel.ask('save', body: c.toJson());
+  });
+
+  void go(Section s) {
+    section = s;
+    notifyListeners();
+    if (s == Section.activity) refresh();
+  }
+
+  // Window settings
+
+  void setMode(Mode v) => _keep(() => mode = v);
+  void setKeep(bool v) => _keep(() => keep = v);
+  void setLook(Look v) {
+    look = v;
+    notifyListeners();
+  }
+
+  void _keep(VoidCallback f) {
+    f();
+    save?.call({'mode': mode.name, 'keep': keep});
+    notifyListeners();
+  }
+
+  // Buttons
+
+  List<PageSpec> get pages => state?.config?.pages ?? const [];
+
+  /// The buttons of the open page, with unsaved changes.
+  List<Spec> get buttons => [
+    if (page < pages.length)
+      for (final b in pages[page].buttons) _drafts[b.id] ?? b,
+    if (fresh case final f? when _freshPage == page) f,
+  ];
+
+  Spec? get button => buttons.where((b) => b.id == chosen).firstOrNull;
+
+  bool get unsaved =>
+      chosen != null && (fresh?.id == chosen || _drafts.containsKey(chosen));
+
+  /// The saved button, also for the activity list.
+  Spec? find(String id) {
+    for (final p in pages) {
+      for (final b in p.buttons) {
+        if (b.id == id) return b;
+      }
+    }
+    return null;
+  }
+
+  void _tidy() {
+    _drafts.removeWhere((id, _) => find(id) == null);
+    if (page >= pages.length) page = max(0, pages.length - 1);
+    if (button == null) choose(buttons.firstOrNull?.id);
+  }
+
+  void choosePage(int i) {
+    page = i;
+    choose(buttons.firstOrNull?.id);
+  }
+
+  void choose(String? id) {
+    chosen = id;
+    final acts = button?.acts ?? const {};
+    final here = state?.system ?? System.all;
+    system = acts.isEmpty || acts.containsKey(System.all)
+        ? System.all
+        : acts.containsKey(here)
+        ? here
+        : acts.keys.first;
+    notifyListeners();
+  }
+
+  void chooseSystem(System v) {
+    system = v;
+    notifyListeners();
+  }
+
+  /// What the boxes show: the system's own action, or the one for all.
+  Act get act =>
+      button?.acts[system] ??
+      button?.acts[System.all] ??
+      const Act(Kind.open, '');
+
+  void change(Spec Function(Spec b) f) {
+    final b = button;
+    if (b == null) return;
+    final next = f(b);
+    if (b.id == fresh?.id) {
+      fresh = next;
+    } else if (find(b.id)!.same(next)) {
+      _drafts.remove(b.id);
+    } else {
+      _drafts[b.id] = next;
+    }
+    notifyListeners();
+  }
+
+  void changeAct(Act a) => change(
+    (b) => b.but(
+      acts: {...b.acts, system: a},
+      icon: b.id == fresh?.id ? a.kind.icon : null,
+    ),
+  );
+
+  void addButton() {
+    _freshPage = page;
+    fresh = Spec(
+      id: _newId(),
+      label: 'New button',
+      icon: Kind.open.icon,
+      color: 'blue',
+    );
+    choose(fresh!.id);
+  }
+
+  Future<void> saveButton() async {
+    final b = button;
+    if (b == null) return;
+    if (b.acts.values.every((a) => a.empty)) {
+      return say('Say what the button does first', ok: false);
+    }
+    final isNew = b.id == fresh?.id, at = page;
+    final done = await _change((c) {
+      if (at >= c.pages.length) throw const Refusal('That page is gone');
+      if (isNew) return c.pages[at].buttons.add(b);
+      for (final p in c.pages) {
+        final i = p.buttons.indexWhere((x) => x.id == b.id);
+        if (i >= 0) p.buttons[i] = b;
+      }
+    });
+    if (!done) return;
+    if (isNew) fresh = null;
+    if (_drafts[b.id] case final d? when d.same(b)) _drafts.remove(b.id);
+    say('Saved ${b.label}');
+  }
+
+  Future<void> deleteButton() async {
+    final b = button;
+    if (b == null) return;
+    if (b.id == fresh?.id) {
+      fresh = null;
+      return choose(buttons.firstOrNull?.id);
+    }
+    final done = await _change((c) {
+      for (final p in c.pages) {
+        p.buttons.removeWhere((x) => x.id == b.id);
+      }
+    });
+    if (done) say('Deleted ${b.label}');
+  }
+
+  /// Puts the buttons of the open page in a new order, straight away.
+  Future<void> move(List<String> ids) {
+    final at = page;
+    return _change((c) {
+      if (at >= c.pages.length) throw const Refusal('That page is gone');
+      final place = {for (final (i, id) in ids.indexed) id: i};
+      c.pages[at].buttons.sort(
+        (a, b) => (place[a.id] ?? 99).compareTo(place[b.id] ?? 99),
+      );
+    });
+  }
+
+  /// Runs what the button does now, saved or not.
+  Future<void> tryButton() async {
+    final a = button?.on(state!.system);
+    if (a == null) return;
+    await _do(() async {
+      final r = await channel.ask('try', body: a.toJson());
+      final line = r['line'] as String;
+      say(line.isEmpty ? 'It worked' : line, ok: r['ok']);
+    });
+  }
+
+  // Pages
+
+  Future<void> addPages(List<PageSpec> add) async {
+    final at = pages.length;
+    final done = await _change(
+      (c) => c.pages.addAll([
+        for (final p in add)
+          PageSpec(p.name, [for (final b in p.buttons) b.but(id: _newId())]),
+      ]),
+    );
+    if (!done) return;
+    section = Section.buttons;
+    choosePage(at);
+    say('Added ${add.map((p) => p.name).join(' and ')}');
+  }
+
+  Future<void> renamePage(String name) async {
+    final at = page;
+    if (at >= pages.length || name.trim() == pages[at].name) return;
+    await _change((c) => c.pages[at] = PageSpec(name, c.pages[at].buttons));
+  }
+
+  Future<void> deletePage() async {
+    final at = page, name = pages[at].name;
+    if (_freshPage == at) fresh = null;
+    final done = await _change((c) => c.pages.removeAt(at));
+    if (!done) return;
+    choosePage(min(at, max(0, pages.length - 1)));
+    say('Deleted $name');
+  }
+
+  // Phones
+
+  Future<void> pair(String serial) async {
+    if (pairing != null) return;
+    pairing = 'Getting the phone ready';
+    notifyListeners();
+    try {
+      await for (final r in channel.call('pair', arg: serial)) {
+        pairing = r['text'] as String? ?? pairing;
+        notifyListeners();
+      }
+      say(pairing!);
+    } on Refusal catch (e) {
+      say(e.message, ok: false);
+    } on NotRunning {
+      running = false;
+    }
+    pairing = null;
+    await refresh();
+  }
+
+  Future<void> remove(Phone p) async {
+    if (await _do(() => channel.ask('remove', arg: p.id))) {
+      say('Removed ${p.name}. It can no longer press buttons');
+    }
+  }
+
+  Future<void> removeAll() async {
+    if (await _do(() => channel.ask('remove-all'))) say('No phone is paired');
+  }
+
+  Future<void> pause(bool on) =>
+      _do(() => channel.ask('pause', arg: on ? 'on' : 'off'));
+
+  // Activity
+
+  List<Entry> get shownActivity => [
+    for (final e in activity)
+      if (!failedOnly || !e.ok) e,
+  ];
+
+  void showFailed(bool v) {
+    failedOnly = v;
+    if (entry == null || v && entry!.ok) entry = shownActivity.firstOrNull;
+    notifyListeners();
+  }
+
+  void showEntry(Entry e) {
+    entry = e;
+    notifyListeners();
+  }
+
+  void editEntry() {
+    final id = entry?.id;
+    final at = pages.indexWhere((p) => p.buttons.any((b) => b.id == id));
+    if (at < 0) return;
+    section = Section.buttons;
+    page = at;
+    choose(id);
+  }
+
+  Future<void> clearActivity() => _do(() => channel.ask('clear-activity'));
+
+  // Settings
+
+  Future<void> rename(String name) async {
+    final n = name.trim();
+    if (n == state?.config?.name || n == state?.host) return;
+    await _change((c) => c.name = n);
+  }
+
+  Future<void> pauseWhenLocked(bool v) =>
+      _change((c) => c.workWhenLocked = !v);
+
+  /// Stops the service.
+  Future<void> quit() async {
+    try {
+      await channel.ask('quit');
+    } catch (_) {
+      // It was not running.
+    }
+  }
+
+  static final _random = Random.secure();
+  static String _newId() =>
+      'b${_random.nextInt(1 << 32).toRadixString(16).padLeft(8, '0')}';
+}
