@@ -40,3 +40,6 @@ local.properties
 
 # Written when a picture test fails
 app/test/failures/
+
+# The window's own choices
+window.json

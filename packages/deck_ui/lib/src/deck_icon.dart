@@ -47,6 +47,7 @@ const _paths = {
   'phone': 'M7 3h10v18H7zM11 18h2',
   'lines': 'M5 6h14M5 12h14M5 18h9',
   'plus': 'M12 5v14M5 12h14',
+  'pencil': 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',
   'stop': 'M6 6h12v12H6z',
   'expand': 'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7',
   'timer': 'M12 6a7.5 7.5 0 1 0 0 15a7.5 7.5 0 0 0 0-15M12 10v4l2.5 1.5M9 2h6',
@@ -57,6 +58,16 @@ const _paths = {
   'down': 'M6 9l6 6 6-6',
   'offline': 'M3 3l18 18M4 4h12a4 4 0 0 1 4 4v7M4 8v7h9M9 20h6',
 };
+
+/// The icons to choose from for a button.
+const buttonIcons = [
+  ...['code', 'terminal', 'globe', 'git', 'screenshot', 'restart'],
+  ...['window', 'box', 'play', 'stop', 'previous', 'next'],
+  ...['volumeup', 'volumedown', 'mute', 'mic', 'camera', 'share'],
+  ...['chat', 'hand', 'exit', 'lock', 'power', 'computer'],
+  ...['gamepad', 'record', 'scene', 'clip', 'timer', 'bag'],
+  ...['search', 'star', 'chart', 'note', 'lines', 'expand'],
+];
 
 /// How strongly some icons are filled, as in the design.
 const _fills = {

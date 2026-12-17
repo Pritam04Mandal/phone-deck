@@ -1,11 +1,21 @@
 # Phone Deck
 
 An Android phone as a button panel for your computer. So far: every button type, both themes and
-live tiles, over USB, on Windows.
+live tiles, over USB, on Windows, with a window and a tray icon on the computer.
 
 ## Use it
 
-Run these in PowerShell from this folder.
+Build it once (see "Build and test"), then start it in PowerShell from this folder:
+
+```powershell
+.\app\build\windows\x64\runner\Release\phone_deck.exe
+```
+
+The window starts the service by itself. Plug in the phone, open **Phones** and choose **Pair**. Closing the window
+leaves the service and the tray icon running. **Quit** in the tray menu stops both. To stop everything when the
+window closes, turn off "Keep running when I close the window" in Settings.
+
+The service also works without the window:
 
 ```powershell
 . .\tools\env.ps1
@@ -20,7 +30,7 @@ Leave that window open. In a second window:
 .\build\phonedeck.exe remove CPH2381
 ```
 
-Settings are in `%APPDATA%\phonedeck`. Edit `config.json` there to change buttons. The phone shows the change
+Settings are in `%APPDATA%\phonedeck`. Change buttons in the window, or edit `config.json` there. The phone shows the change
 within a few seconds.
 
 `.\build\phonedeck.exe template gaming` adds two pages for gaming after your own: **Gaming** (mute microphone, save
@@ -91,16 +101,23 @@ go -C service test ./...
 go -C service build -o ..\build\phonedeck.exe .
 ```
 
-Stop the running service with Ctrl+C before building, because Windows locks the file.
+Quit Phone Deck from the tray (or stop the service with Ctrl+C) before building, because Windows locks the files.
 
 From the `app` folder:
 
 ```powershell
 flutter test
 flutter test --update-goldens   # only after a wanted change to how a screen looks
+flutter build windows --release
 flutter build apk --debug
 adb install -r build\app\outputs\flutter-apk\app-debug.apk
 ```
+
+The window finds `build\phonedeck.exe` and `tools\platform-tools\adb.exe` in the folders above it. `--config <folder>`
+makes it use another settings folder, which is useful for trying things out.
+
+Flutter prints a warning about `flutter_secure_storage_windows` on every command. It can be ignored: only the phone
+uses that package, and its Windows part would need Developer Mode, so `packages/no_secure_storage_windows` stands in.
 
 ## Layout
 
@@ -115,7 +132,10 @@ adb install -r build\app\outputs\flutter-apk\app-debug.apk
 | `service/internal/activity` | The record of presses |
 | `service/internal/platform` | Everything that differs between Windows, Mac and Linux |
 | `service/internal/control` | How `pair`, `phones` and `remove` reach the running service |
-| `app/` | The Flutter Android app |
-| `packages/deck_ui/` | Themes, fonts, icons, keys and motion, to be shared with the desktop app |
+| `app/` | The Flutter app: the Android app, and the window on the computer |
+| `app/lib/src/desktop` | The window and the tray menu. `host_windows.dart` is the only part special to Windows. |
+| `app/windows/runner` | The Windows side: tray icon, title bar, one window at a time |
+| `packages/no_secure_storage_windows` | An empty stand-in, see above |
+| `packages/deck_ui/` | Themes, fonts, icons, keys and motion, shared by the phone and the window |
 | `packages/deck_ui/lib/src/motion.dart` | Every speed, size and curve that moves |
 | `app/test/goldens/` | Pictures of every screen in every theme |

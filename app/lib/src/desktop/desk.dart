@@ -122,6 +122,7 @@ class Desk extends ChangeNotifier {
   Entry? entry;
 
   String? pairing; // what to do now, while a phone is being paired
+  String? pairingWith; // its serial
   ({String text, bool ok})? toast;
   Timer? _timer, _toast;
   Future<void>? _asking;
@@ -345,9 +346,16 @@ class Desk extends ChangeNotifier {
   void changeAct(Act a) => change(
     (b) => b.but(
       acts: {...b.acts, system: a},
-      icon: b.id == fresh?.id ? a.kind.icon : null,
+      // The icon of a new button follows what it does, until another one is chosen.
+      icon: b.id == fresh?.id && b.icon == act.kind.icon ? a.kind.icon : null,
     ),
   );
+
+  void changeKind(Kind k) {
+    if (k != act.kind) {
+      changeAct(Act(k, k == Kind.media ? mediaControls.keys.first : ''));
+    }
+  }
 
   void addButton() {
     _freshPage = page;
@@ -455,6 +463,7 @@ class Desk extends ChangeNotifier {
   Future<void> pair(String serial) async {
     if (pairing != null) return;
     pairing = 'Getting the phone ready';
+    pairingWith = serial;
     notifyListeners();
     try {
       await for (final r in channel.call('pair', arg: serial)) {
@@ -467,7 +476,7 @@ class Desk extends ChangeNotifier {
     } on NotRunning {
       running = false;
     }
-    pairing = null;
+    pairing = pairingWith = null;
     await refresh();
   }
 
@@ -521,8 +530,7 @@ class Desk extends ChangeNotifier {
     await _change((c) => c.name = n);
   }
 
-  Future<void> pauseWhenLocked(bool v) =>
-      _change((c) => c.workWhenLocked = !v);
+  Future<void> pauseWhenLocked(bool v) => _change((c) => c.workWhenLocked = !v);
 
   /// Stops the service.
   Future<void> quit() async {

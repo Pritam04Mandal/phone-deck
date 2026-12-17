@@ -1,0 +1,7 @@
+name: flutter_secure_storage_windows
+description: Takes the place of the real package, which Phone Deck does not need on Windows. See app/pubspec.yaml.
+publish_to: none
+version: 4.2.2
+
+environment:
+  sdk: ^3.14.3

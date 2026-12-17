@@ -6,6 +6,67 @@ import 'package:flutter/widgets.dart';
 
 const focusBlue = Color(0xFF2F6BFF);
 
+/// For paused. The darker one is readable on a light window.
+Color amber(DeckTheme t) =>
+    t.dark ? const Color(0xFFFFB020) : const Color(0xFF8A4B00);
+
+/// For commands and what they print.
+TextStyle mono(double size, Color color, {double height = 1.4}) => TextStyle(
+  fontFamily: 'Consolas',
+  fontFamilyFallback: const ['Menlo', 'DejaVu Sans Mono', 'monospace'],
+  fontSize: size,
+  height: height,
+  color: color,
+);
+
+String _two(int n) => '$n'.padLeft(2, '0');
+
+const _months = [
+  ...['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+  ...['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+];
+
+String day(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
+
+/// The time, with the day in front if it was not today.
+String when(DateTime d, {DateTime? now}) {
+  final n = now ?? DateTime.now();
+  final time = '${_two(d.hour)}:${_two(d.minute)}:${_two(d.second)}';
+  return d.year == n.year && d.month == n.month && d.day == n.day
+      ? time
+      : '${d.day} ${_months[d.month - 1]}, ${_two(d.hour)}:${_two(d.minute)}';
+}
+
+/// The title of a screen or a part of it.
+class Heading extends StatelessWidget {
+  const Heading(this.title, {super.key, this.detail, this.size = 32});
+  final String title;
+  final String? detail;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = DeckTheme.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 6,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: t.style(size, weight: 700),
+          ),
+        ),
+        if (detail != null) Text(detail!, style: t.style(17, color: t.muted)),
+      ],
+    );
+  }
+}
+
 /// Anything that can be clicked, or reached with Tab and pressed with Enter or Space.
 class Press extends StatefulWidget {
   const Press({
@@ -334,12 +395,14 @@ class Field extends StatefulWidget {
     this.onDone,
     this.hint = '',
     this.title = false,
+    this.now = false,
   });
 
   final String label; // for screen readers
   final String value, hint;
   final ValueChanged<String>? onChanged, onDone;
   final bool title; // looks like a heading
+  final bool now; // ready to type in as soon as it appears
 
   @override
   State<Field> createState() => _FieldState();
@@ -357,6 +420,17 @@ class _FieldState extends State<Field>
   bool get forcePressEnabled => false;
   @override
   bool get selectionEnabled => true;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.now) return;
+    _focus.requestFocus();
+    _text.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: _text.text.length,
+    );
+  }
 
   void _focusChanged() {
     if (!_focus.hasFocus) widget.onDone?.call(_text.text);
@@ -447,8 +521,74 @@ class _FieldState extends State<Field>
   }
 }
 
+/// Something that opens a list below it. The list closes with Escape or a click beside it.
+class Dropdown extends StatefulWidget {
+  const Dropdown({super.key, required this.child, required this.list});
+  final Widget Function(VoidCallback toggle) child;
+  final Widget Function(VoidCallback close) list;
+
+  @override
+  State<Dropdown> createState() => _DropdownState();
+}
+
+class _DropdownState extends State<Dropdown> {
+  final _menu = OverlayPortalController();
+  final _link = LayerLink();
+
+  void _close() {
+    if (_menu.isShowing) _menu.hide();
+  }
+
+  Map<ShortcutActivator, VoidCallback> get _keys => {
+    const SingleActivator(LogicalKeyboardKey.escape): _close,
+  };
+
+  @override
+  Widget build(BuildContext context) => CallbackShortcuts(
+    bindings: _keys,
+    child: TapRegion(
+      groupId: this,
+      onTapOutside: (_) => _close(),
+      child: CompositedTransformTarget(
+        link: _link,
+        child: OverlayPortal(
+          controller: _menu,
+          overlayChildBuilder: (context) => _list(DeckTheme.of(context)),
+          child: widget.child(_menu.toggle),
+        ),
+      ),
+    ),
+  );
+
+  Widget _list(DeckTheme t) => Align(
+    alignment: Alignment.topLeft,
+    child: CompositedTransformFollower(
+      link: _link,
+      targetAnchor: Alignment.bottomLeft,
+      offset: const Offset(0, 6),
+      showWhenUnlinked: false,
+      child: TapRegion(
+        groupId: this,
+        child: CallbackShortcuts(
+          bindings: _keys,
+          child: Container(
+            constraints: BoxConstraints(minWidth: _link.leaderSize?.width ?? 0),
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: t.raised,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [t.lift],
+            ),
+            child: widget.list(_close),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 /// A box that opens a list to choose from.
-class Pick<T> extends StatefulWidget {
+class Pick<T> extends StatelessWidget {
   const Pick({
     super.key,
     required this.label,
@@ -463,112 +603,62 @@ class Pick<T> extends StatefulWidget {
   final ValueChanged<T> onChanged;
 
   @override
-  State<Pick<T>> createState() => _PickState<T>();
-}
-
-class _PickState<T> extends State<Pick<T>> {
-  final _menu = OverlayPortalController();
-  final _link = LayerLink();
-
-  void _close() {
-    if (_menu.isShowing) _menu.hide();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final t = DeckTheme.of(context);
-    return CallbackShortcuts(
-      bindings: {const SingleActivator(LogicalKeyboardKey.escape): _close},
-      child: TapRegion(
-        groupId: this,
-        onTapOutside: (_) => _close(),
-        child: CompositedTransformTarget(
-          link: _link,
-          child: OverlayPortal(
-            controller: _menu,
-            overlayChildBuilder: (_) => _list(t),
-            child: Press(
-              onTap: _menu.toggle,
-              radius: 12,
-              label: widget.label,
-              child: Container(
-                height: 46,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
-                  color: t.raised,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        widget.items[widget.value] ?? 'Choose one',
-                        style: t.style(16),
-                      ),
-                    ),
-                    DeckIcon('down', size: 18, color: t.text),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _list(DeckTheme t) => Align(
-    alignment: Alignment.topLeft,
-    child: CompositedTransformFollower(
-      link: _link,
-      targetAnchor: Alignment.bottomLeft,
-      offset: const Offset(0, 6),
-      showWhenUnlinked: false,
-      child: TapRegion(
-        groupId: this,
+    return Dropdown(
+      child: (toggle) => Press(
+        onTap: toggle,
+        radius: 12,
+        label: label,
         child: Container(
-          width: _link.leaderSize?.width ?? 300,
-          padding: const EdgeInsets.all(6),
+          height: 46,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
             color: t.raised,
-            borderRadius: BorderRadius.circular(14),
-            boxShadow: [t.lift],
+            borderRadius: BorderRadius.circular(12),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+          child: Row(
             children: [
-              for (final MapEntry(key: v, value: name) in widget.items.entries)
-                Press(
-                  onTap: () {
-                    _close();
-                    widget.onChanged(v);
-                  },
-                  radius: 10,
-                  selected: v == widget.value,
-                  child: Container(
-                    height: 40,
-                    width: double.infinity,
-                    alignment: Alignment.centerLeft,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    decoration: BoxDecoration(
-                      color: v == widget.value ? t.main.fill : null,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      name,
-                      style: t.style(
-                        16,
-                        color: v == widget.value ? t.main.ink : t.text,
-                      ),
-                    ),
-                  ),
-                ),
+              Expanded(
+                child: Text(items[value] ?? 'Choose one', style: t.style(16)),
+              ),
+              DeckIcon('down', size: 18, color: t.text),
             ],
           ),
         ),
       ),
-    ),
-  );
+      list: (close) => SizedBox(
+        width: 268,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final MapEntry(key: v, value: name) in items.entries)
+              Press(
+                onTap: () {
+                  close();
+                  onChanged(v);
+                },
+                radius: 10,
+                selected: v == value,
+                child: Container(
+                  height: 40,
+                  alignment: Alignment.centerLeft,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: v == value ? t.main.fill : null,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    name,
+                    style: t.style(16, color: v == value ? t.main.ink : t.text),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// A title and a detail, with a control on the right.

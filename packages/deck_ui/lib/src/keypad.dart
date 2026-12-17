@@ -202,7 +202,7 @@ class _KeypadState extends State<Keypad> with SingleTickerProviderStateMixin {
                     : _place(_order.indexOf(held)),
                 child: CustomPaint(
                   size: _cell,
-                  painter: _Dashes(t.dashes, t.radius),
+                  painter: Dashes(t.dashes, t.radius),
                 ),
               ),
             ),
@@ -297,23 +297,23 @@ class _KeypadState extends State<Keypad> with SingleTickerProviderStateMixin {
   }
 }
 
-/// Where the lifted key will land.
-class _Dashes extends CustomPainter {
-  const _Dashes(this.color, this.radius);
+/// A dashed outline, such as the place where a lifted key will land.
+class Dashes extends CustomPainter {
+  const Dashes(this.color, this.radius, {this.width = 2});
   final Color color;
-  final double radius;
+  final double radius, width;
 
   @override
   void paint(Canvas canvas, Size size) {
     final box = RRect.fromRectAndRadius(
-      (Offset.zero & size).deflate(1),
-      Radius.circular(radius - 1),
+      (Offset.zero & size).deflate(width / 2),
+      Radius.circular(radius - width / 2),
     );
     final line = (Path()..addRRect(box)).computeMetrics().first;
     final paint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
+      ..strokeWidth = width;
     final n = (line.length / 10).round(), step = line.length / n;
     for (var i = 0; i < n; i++) {
       canvas.drawPath(line.extractPath(i * step, i * step + step * .6), paint);
@@ -321,5 +321,5 @@ class _Dashes extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Dashes old) => old.color != color || old.radius != radius;
+  bool shouldRepaint(Dashes old) => old.color != color || old.radius != radius;
 }

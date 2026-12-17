@@ -307,7 +307,7 @@ class DeckTheme {
   );
 
   static const _deskKeys = {
-    ..._litKeys,
+    ..._brightKeys,
     'dark': KeyLook(Color(0xFF3A3F49), Color(0xFFFF9A8E)),
   };
 
@@ -336,6 +336,10 @@ class DeckTheme {
     glow: Color(0x99FF3B30),
   );
   static const _litKeys = {
+    ..._brightKeys,
+    'dark': KeyLook(Color(0xFF2A2D34), Color(0xFFFF7A6B)),
+  };
+  static const _brightKeys = {
     'blue': KeyLook(Color(0xFF1677FF), _white, glow: Color(0x801677FF)),
     'green': KeyLook(
       Color(0xFF10B26C),
@@ -357,7 +361,6 @@ class DeckTheme {
       Color(0xFF02181B),
       glow: Color(0x6B19C5DB),
     ),
-    'dark': KeyLook(Color(0xFF2A2D34), Color(0xFFFF7A6B)),
   };
 }
 

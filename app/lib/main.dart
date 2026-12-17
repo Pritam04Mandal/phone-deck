@@ -1,19 +1,30 @@
+import 'dart:io';
+
 import 'package:deck_ui/deck_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'src/connection.dart';
+import 'src/desktop/host_windows.dart';
 import 'src/phone.dart';
 import 'src/screens.dart';
 import 'src/settings.dart';
 import 'src/settings_view.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   LicencesView.addFonts();
+  if (Platform.isWindows) return runWindow(args);
   // Read before the first frame, so the wrong theme never flashes.
   final saved = await AndroidBridge.settings();
   runApp(PhoneDeckApp(Settings(saved: saved, save: AndroidBridge.save)));
+}
+
+/// Where the small window of the tray icon starts. See app/windows/runner/tray.cpp.
+@pragma('vm:entry-point')
+Future<void> trayMain(List<String> args) async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await runTray(args);
 }
 
 class PhoneDeckApp extends StatefulWidget {

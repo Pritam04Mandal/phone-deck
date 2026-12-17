@@ -178,10 +178,12 @@ class Edit {
   List<PageSpec> pages;
   bool workWhenLocked;
 
-  static Edit from(Map<String, dynamic> m) =>
-      Edit(m['revision'], m['name'] ?? '', [
-        for (final p in m['pages'] ?? const []) PageSpec.from(p),
-      ], m['workWhenLocked'] ?? false);
+  static Edit from(Map<String, dynamic> m) => Edit(
+    m['revision'],
+    m['name'] ?? '',
+    [for (final p in m['pages'] ?? const []) PageSpec.from(p)],
+    m['workWhenLocked'] ?? false,
+  );
 
   Map<String, dynamic> toJson() => {
     'revision': revision,

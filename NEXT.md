@@ -1,35 +1,23 @@
 # Where the work stopped
 
-17 December 2026, during phase 5 of `docs/technical-plan.md`: the desktop window on Windows.
+17 December 2026, phase 5 of `docs/technical-plan.md`: the desktop window on Windows. It is built and waits for Pritam to test it. Do not start phase 6 before they say so.
 
-## Done
+## What is there
 
-- **Mic mute** covers every microphone, not only the Windows default. Not yet tried in a real call or game.
-- **Gaming template:** `phonedeck template gaming` adds the Gaming and Games pages.
-- **Private channel** (`service/internal/admin`, `service/internal/control`): the window and the typed commands use `control.sock` in the config folder. Phones cannot reach it. Dart can open it on Windows, so no named pipe is needed. Requests: `state`, `pair`, `phones`, `remove`, `remove-all`, `save`, `try`, `templates`, `activity`, `clear-activity`, `pause`, `quit`.
-- **Six more templates**, and buttons and tiles pause while the PC is locked (`workWhenLocked` in `config.json` turns that off). The lock check was only tried on an unlocked PC.
+- The window (`app/lib/src/desktop`): Buttons, Templates, Phones, Activity, Settings.
+- The tray icon and its menu, one window at a time, and starting the service when it is not running (`host_windows.dart`, `app/windows/runner`). The tray menu is a second process on purpose: two Flutter engines in one process crashed.
+- Four things the designs do not show, agreed with Pritam: an icon picker, "Add a button", renaming a page, and a second click to delete a page.
 
-## Started, not finished
+## Left out on purpose
 
-Nothing opens yet. These files are written but were never analysed, tested or run:
+- Wi-Fi: the Wi-Fi side of Phones and the Connections group in Settings.
+- Updates, "Start when I log in" and Permissions in Settings, and the Welcome screens.
+- The paired phones show the date they were paired, not their theme. The service does not know the theme.
+- Activity shows what the button does now. The record of a press does not keep the command.
 
-- `app/lib/src/desktop/channel.dart`: the link to the service
-- `app/lib/src/desktop/config.dart`: buttons, pages and typed commands
-- `app/lib/src/desktop/desk.dart`: what the window shows and the changes it can ask for
-- `app/lib/src/desktop/kit.dart`: buttons, text boxes, lists and switches
-- `packages/deck_ui`: the colours `deskDark` and `deskLight`, and new icons
-- `app/windows/`: Flutter's standard Windows files, unchanged
+## Not tested yet
 
-## Next
-
-1. Run `flutter analyze`, then test `config.dart` (splitting and joining commands) and `desk.dart`.
-2. Build the screens from `design/screens/desktop-*/`: the top menu, then Phones with a Pair button, the button editor (a drag starts after 6 px, Alt and an arrow key moves a button), Templates, Activity, Settings.
-3. Start the window from `app/lib/main.dart` on Windows, and start the service if it is not running.
-4. Tray icon and its menu in `app/windows/runner`, and keep only one window open.
-5. Build with `flutter build windows` and test on the PC, then with the phone. Then stop for Pritam to test.
-
-## To ask Pritam
-
-- Choosing an icon for a button is not drawn. Show a proposal first.
-- Adding a button, renaming a page and deleting a page are not drawn either.
-- Wi-Fi is skipped for now, so the Wi-Fi parts of Phones and Settings would be left out.
+- The window together with a phone: Pair, Remove, and buttons changing on the phone after a save.
+- Screens with scaling above 100%, or more than one screen.
+- Mic mute in a real call or game, and the pause while the PC is locked.
+- Mac and Linux.
