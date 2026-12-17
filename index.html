@@ -20,7 +20,7 @@
     <div>
       <h1>Control your computer from your phone</h1>
       <p class="lead">Open apps, trigger shortcuts, run commands and control your sound with one tap on an Android phone.</p>
-      <p class="status"><strong>In development.</strong> It works on Windows over a USB cable today. There is no download yet.</p>
+      <p class="status"><strong>In development.</strong> Currently runs on Windows over USB. No public release yet.</p>
     </div>
     <div class="phones">
       <figure>
@@ -41,35 +41,35 @@
   </section>
 
   <section>
-    <h2>What it does</h2>
+    <h2>Features</h2>
     <dl class="features">
-      <div><dt>Every kind of button</dt><dd>Open an app or a website, press a hotkey, run a command, or control your music.</dd></div>
-      <div><dt>A second tap for risky ones</dt><dd>Mark a button and it only runs when you tap it twice.</dd></div>
-      <div><dt>Live tiles</dt><dd>See CPU, memory, containers and the current song. Change the volume and mute every microphone.</dd></div>
-      <div><dt>Ready for gaming</dt><dd>One page for your mic, clips, recording and screenshots. Another that opens your game launchers.</dd></div>
-      <div><dt>Two themes</dt><dd>Both come in light and dark, and can follow your phone.</dd></div>
-      <div><dt>Yours to arrange</dt><dd>Hold a button on the phone and drag it where you want it.</dd></div>
+      <div><dt>Programmable shortcuts</dt><dd>Launch apps, open URLs, send hotkeys, run scripts and control media playback.</dd></div>
+      <div><dt>Confirmation on critical actions</dt><dd>Require a second tap before a command runs. The computer enforces it, not just the phone.</dd></div>
+      <div><dt>Live system tiles</dt><dd>CPU, memory, Podman and Docker containers, and the current track, with volume and microphone controls.</dd></div>
+      <div><dt>Gaming pages</dt><dd>Microphone mute, clips, recording and screenshots on one page. Game launchers on another.</dd></div>
+      <div><dt>Two themes</dt><dd>Lit keys and Colour blocks, each in light and dark, or matched to the phone's setting.</dd></div>
+      <div><dt>Custom layout</dt><dd>Hold and drag to reorder. The layout is saved on the computer.</dd></div>
     </dl>
   </section>
 
   <section class="private">
-    <h2>Private by design</h2>
-    <p>The phone only says which button you pressed. What each button does stays on your computer, and only your computer can change it.</p>
-    <p>The connection is encrypted, and you can remove a paired phone at any time. There is no account, no cloud and no tracking.</p>
+    <h2>Security</h2>
+    <p>The phone sends a button ID, never a command. Commands are defined on the computer and run directly, without a shell.</p>
+    <p>Traffic is encrypted with TLS 1.3, and the phone verifies the computer's certificate. Each phone has its own key, which you can revoke at any time. There is no account, cloud service or telemetry.</p>
   </section>
 
   <section>
-    <h2>Where it stands</h2>
+    <h2>Project status</h2>
     <ul class="stands">
-      <li><span>Windows over USB</span><b class="on">Works</b></li>
-      <li><span>Buttons, themes and live tiles</span><b class="on">Works</b></li>
-      <li><span>Desktop window for editing buttons</span><b>In progress</b></li>
+      <li><span>Windows over USB</span><b class="on">Working</b></li>
+      <li><span>Shortcuts, themes and live tiles</span><b class="on">Working</b></li>
+      <li><span>Desktop editor</span><b>In progress</b></li>
       <li><span>Wi-Fi</span><b>Planned</b></li>
-      <li><span>Mac and Linux</span><b>Planned</b></li>
+      <li><span>macOS and Linux</span><b>Planned</b></li>
     </ul>
   </section>
 </main>
 
-<footer>The pictures are from the app, with sample data.</footer>
+<footer>Screenshots show the app with sample data.</footer>
 </body>
 </html>
