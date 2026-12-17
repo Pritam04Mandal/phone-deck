@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/json"
+	"errors"
 	"net"
 	"net/http"
 	"os"
@@ -19,6 +20,8 @@ import (
 	"phonedeck/service/internal/identity"
 	"phonedeck/service/internal/pairing"
 	"phonedeck/service/internal/phones"
+	"phonedeck/service/internal/platform"
+	"phonedeck/service/internal/runner"
 )
 
 type rig struct {
@@ -48,11 +51,14 @@ func newRig(t *testing.T) *rig {
 	}
 	t.Cleanup(func() { ln.Close() })
 	r := &rig{t: t, addr: ln.Addr().String()}
-	r.Server = &Server{Dir: dir, Cert: cert, Phones: store, Codes: pairing.New(), Do: func(a config.Action) (string, error) {
+	r.Server = &Server{Dir: dir, Cert: cert, Phones: store, Codes: pairing.New(), Do: func(a config.Action) (runner.Result, error) {
 		r.mu.Lock()
 		defer r.mu.Unlock()
 		r.ran = append(r.ran, a.Run[0])
-		return "done", nil
+		if a.Run[0] == "fails" {
+			return runner.Result{Line: "oh no", Output: "first\noh no"}, errors.New("oh no")
+		}
+		return runner.Result{Line: "done"}, nil
 	}}
 	go r.Serve(ln)
 	return r
@@ -188,6 +194,43 @@ func TestStrangersAreRefused(t *testing.T) {
 	if ws, err := r.dial(http.Header{"Origin": {"https://evil.example"}}); err == nil {
 		ws.CloseNow()
 		t.Error("a web page could connect")
+	}
+}
+
+func TestResultsAndPerSystemButtons(t *testing.T) {
+	r := newRig(t)
+	other := "mac"
+	if platform.OSKey == "mac" {
+		other = "linux"
+	}
+	set := func(label string) {
+		os.WriteFile(filepath.Join(r.Dir, "config.json"), []byte(`{"version":1,"name":"PC","pages":[{"name":"P","buttons":[
+			{"id":"own","label":"`+label+`","action":{"run":["general"]},"`+platform.OSKey+`":{"run":["fails"]}},
+			{"id":"other","label":"Other","`+other+`":{"run":["x"]}}]}]}`), 0o600)
+	}
+	set("Before")
+	_, _, c := r.pair()
+	if o, _ := c.next(); len(o.Pages[0].Buttons) != 1 {
+		t.Errorf("a button for another system was sent: %+v", o)
+	}
+	c.send(`{"v":1,"type":"press","id":"own"}`)
+	o, raw := c.next()
+	if o.State != "failed" || o.Line != "oh no" || o.Output != "first\noh no" || r.ran[0] != "fails" {
+		t.Errorf("%+v", o)
+	}
+	if strings.Contains(raw, "fails") {
+		t.Error("the result tells the phone the command")
+	}
+	c.send(`{"v":1,"type":"press","id":"other"}`)
+	if o, _ := c.next(); o.State != "failed" || r.count() != 1 {
+		t.Errorf("%+v", o)
+	}
+	c.next() // the deck again, because the phone asked for a button it should not have
+
+	set("After")
+	os.Chtimes(filepath.Join(r.Dir, "config.json"), time.Now(), time.Now().Add(time.Minute))
+	if o, _ := c.next(); o.Type != "deck" || o.Pages[0].Buttons[0].Label != "After" {
+		t.Errorf("an edited config did not reach the phone: %+v", o)
 	}
 }
 

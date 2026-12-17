@@ -1,31 +1,94 @@
 package config
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
-func TestLoad(t *testing.T) {
+func TestStarterCoversEveryKindOnEverySystem(t *testing.T) {
 	dir := t.TempDir()
 	if err := EnsureExists(dir); err != nil {
 		t.Fatal(err)
 	}
 	c, err := Load(dir)
-	if err != nil || len(c.Pages) != 1 || len(c.Pages[0].Buttons) != 1 || c.Name == "" {
+	if err != nil || c.Name == "" {
 		t.Fatal(c, err)
+	}
+	for _, system := range []string{"windows", "mac", "linux"} {
+		kinds, confirm := map[string]bool{}, false
+		for _, p := range c.Pages {
+			for _, b := range p.Buttons {
+				a := b.on(system)
+				if a == nil {
+					t.Fatalf("%s does nothing on %s", b.Label, system)
+				}
+				kinds[a.Kind()] = true
+				confirm = confirm || b.Confirm
+			}
+		}
+		if len(kinds) != 5 || !confirm {
+			t.Errorf("%s: %v, second tap %v", system, kinds, confirm)
+		}
+	}
+}
+
+func write(dir, s string) { os.WriteFile(filepath.Join(dir, "config.json"), []byte(s), 0o600) }
+
+func TestMistakesAreFound(t *testing.T) {
+	dir := t.TempDir()
+	button := func(s string) string {
+		return `{"version":1,"pages":[{"name":"P","buttons":[` + s + `]}]}`
 	}
 	for _, bad := range []string{
 		`{`, `{"version":2,"pages":[{"name":"P"}]}`, `{"version":1,"pages":[]}`,
-		`{"version":1,"pages":[{"name":"P","buttons":[{"id":"a","action":{}}]}]}`,
-		`{"version":1,"pages":[{"name":"P","buttons":[{"id":"a","action":{"run":["x"],"open":["x"]}}]}]}`,
-		`{"version":1,"pages":[{"name":"P","buttons":[{"id":"a","action":{"run":"one string"}}]}]}`,
-		`{"version":1,"pages":[{"name":"P","buttons":[{"id":"a","action":{"run":["x"]}},{"id":"a","action":{"run":["x"]}}]}]}`,
 		`{"version":1,"pages":[{"name":"P","buttonz":[]}]}`,
+		button(`{"id":"a"}`),
+		button(`{"id":"a","action":{}}`),
+		button(`{"action":{"run":["x"]}}`),
+		button(`{"id":"a","action":{"run":["x"],"open":["x"]}}`),
+		button(`{"id":"a","action":{"run":"one string"}}`),
+		button(`{"id":"a","action":{"run":["x"]}},{"id":"a","action":{"run":["x"]}}`),
+		button(`{"id":"a","action":{"url":"file:///c:/x"}}`),
+		button(`{"id":"a","action":{"url":"javascript:alert(1)"}}`),
+		button(`{"id":"a","action":{"hotkey":"ctrl+banana"}}`),
+		button(`{"id":"a","action":{"media":"louder"}}`),
+		button(`{"id":"a","action":{"hotkey":"f5","dir":"~"}}`),
+		button(`{"id":"a","action":{"run":["x"]},"mac":{"hotkey":"nope"}}`),
+		button(strings.TrimSuffix(strings.Repeat(`{"id":"a","action":{"run":["x"]}},`, 7), ",")),
 	} {
-		os.WriteFile(filepath.Join(dir, "config.json"), []byte(bad), 0o600)
+		write(dir, bad)
 		if _, err := Load(dir); err == nil {
 			t.Errorf("accepted %s", bad)
 		}
+	}
+}
+
+func TestPerSystemActions(t *testing.T) {
+	var b Button
+	json.Unmarshal([]byte(`{"action":{"media":"next"},"mac":{"hotkey":"f5"}}`), &b)
+	if b.on("windows").Kind() != "media" || b.on("linux").Kind() != "media" || b.on("mac").Kind() != "hotkey" {
+		t.Error("the wrong action was chosen")
+	}
+	b.Action = nil
+	if b.on("windows") != nil || b.on("mac") == nil {
+		t.Error("a button for one system showed up on another")
+	}
+}
+
+func TestResetKeepsTheOldFile(t *testing.T) {
+	dir := t.TempDir()
+	write(dir, "my buttons")
+	kept, err := Reset(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(kept); string(b) != "my buttons" {
+		t.Errorf("%s has %q", kept, b)
+	}
+	if _, err := Load(dir); err != nil {
+		t.Error(err)
 	}
 }

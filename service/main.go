@@ -31,6 +31,7 @@ const usage = `Phone Deck
   phonedeck pair            pair the phone that is plugged in
   phonedeck phones          list paired phones
   phonedeck remove <phone>  remove a phone by name or id
+  phonedeck reset-buttons   go back to the starter buttons, keeping a copy of yours
 
 Options go before the command:
 `
@@ -86,6 +87,16 @@ func start(dir string, port int, adb, device string) error {
 			return manage(store, nil, r, show)
 		}
 		return err
+	case "reset-buttons":
+		kept, err := config.Reset(dir)
+		if err != nil {
+			return err
+		}
+		if kept != "" {
+			show("Your old buttons are in " + kept)
+		}
+		show("The starter buttons are ready.")
+		return nil
 	default:
 		flag.Usage()
 		return fmt.Errorf("unknown command %q", cmd)

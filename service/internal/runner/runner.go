@@ -4,72 +4,141 @@ package runner
 import (
 	"context"
 	"errors"
-	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
 	"phonedeck/service/internal/config"
+	"phonedeck/service/internal/hotkey"
 	"phonedeck/service/internal/platform"
 )
 
-const limit = 2 * time.Minute
+const (
+	limit      = 2 * time.Minute
+	keepOutput = 8 << 10 // the end of the output matters most, and the phone has a small screen
+)
 
-// Do performs the action and returns a short line for the phone to show.
-func Do(a config.Action) (string, error) {
-	if len(a.Open) > 0 {
-		return "Opened", open(a.Open, a.Dir)
-	}
-	return run(a.Run, a.Dir)
+// Result is what the phone may show. It never includes the command.
+type Result struct {
+	Line   string // one short line
+	Output string // what the program printed, if it was a command
 }
 
-func open(args []string, dir string) error {
-	cmd := exec.Command(args[0], args[1:]...)
-	cmd.Dir = dir
-	platform.Detach(cmd)
-	if err := cmd.Start(); err != nil {
-		return plain(err, args[0])
+// Do performs the action.
+func Do(a config.Action) (Result, error) {
+	switch a.Kind() {
+	case "open":
+		dir, err := folder(a.Dir)
+		if err != nil {
+			return Result{}, err
+		}
+		return Result{Line: "Opened"}, platform.Open(a.Open, dir)
+	case "url":
+		return Result{Line: "Opened"}, platform.OpenURL(a.URL)
+	case "hotkey":
+		h, err := hotkey.Parse(a.Hotkey)
+		if err != nil {
+			return Result{}, err
+		}
+		return Result{Line: "Sent"}, platform.SendKeys(h.Mods, h.Key)
+	case "media":
+		return Result{Line: "Sent"}, platform.Media(a.Media)
+	case "run":
+		return run(a.Run, a.Dir)
 	}
-	go cmd.Wait()
-	return nil
+	return Result{}, errors.New("This button has no action")
 }
 
-func run(args []string, dir string) (string, error) {
+// folder expands "~" and checks that the folder exists, so the error names the folder and not the program.
+func folder(dir string) (string, error) {
+	if dir == "" {
+		return "", nil
+	}
+	if dir == "~" || strings.HasPrefix(dir, "~/") || strings.HasPrefix(dir, `~\`) {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return "", err
+		}
+		dir = filepath.Join(home, dir[1:])
+	}
+	if i, err := os.Stat(dir); err != nil || !i.IsDir() {
+		return "", errors.New("The folder for this button does not exist")
+	}
+	return dir, nil
+}
+
+// tail keeps only the last part of what is written to it.
+type tail struct{ b []byte }
+
+func (t *tail) Write(p []byte) (int, error) {
+	t.b = append(t.b, p...)
+	if len(t.b) > 2*keepOutput {
+		t.b = append([]byte(nil), t.b[len(t.b)-keepOutput:]...)
+	}
+	return len(p), nil
+}
+
+func run(args []string, dir string) (Result, error) {
+	dir, err := folder(dir)
+	if err != nil {
+		return Result{}, err
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
+	var out tail
 	cmd := exec.CommandContext(ctx, args[0], args[1:]...)
 	cmd.Dir = dir
+	cmd.Stdout, cmd.Stderr = &out, &out // the same writer, so Go never writes to it from two places at once
 	cmd.WaitDelay = time.Second
 	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
 	platform.Background(cmd)
-	b, err := cmd.CombinedOutput()
-	line := lastLine(string(b))
-	if ctx.Err() != nil {
-		return "", errors.New("Stopped after 2 minutes")
-	}
-	if err != nil {
-		if line != "" {
-			return "", errors.New(line)
+	err = cmd.Run()
+
+	text := clean(out.b)
+	r := Result{Line: lastLine(text), Output: text}
+	switch {
+	case ctx.Err() != nil:
+		return r, errors.New("Stopped after 2 minutes")
+	case errors.Is(err, exec.ErrWaitDelay):
+		// The program finished, but something it started is still running.
+	case err != nil:
+		if r.Line != "" {
+			return r, errors.New(r.Line)
 		}
-		return "", plain(err, args[0])
+		return r, platform.Plain(err, args[0])
 	}
-	if line == "" {
-		line = "Done"
+	if r.Line == "" {
+		r.Line = "Done"
 	}
-	return line, nil
+	return r, nil
 }
 
-func plain(err error, program string) error {
-	if errors.Is(err, exec.ErrNotFound) || errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("%s was not found on this computer", program)
+// Colour codes and other terminal controls.
+var controls = regexp.MustCompile(`\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(\x07|\x1b\\)|[\x00-\x08\x0b\x0c\x0e-\x1f]`)
+
+func clean(b []byte) string {
+	if len(b) > keepOutput {
+		b = b[len(b)-keepOutput:]
+		if i := strings.IndexByte(string(b), '\n'); i >= 0 {
+			b = b[i+1:] // start on a whole line
+		}
 	}
-	return err
+	s := controls.ReplaceAllString(platform.Decode(b), "")
+	lines := strings.Split(strings.ReplaceAll(s, "\r\n", "\n"), "\n")
+	for i, l := range lines {
+		l = strings.TrimRight(l, "\r ")
+		// Progress bars redraw a line with a carriage return. Keep the final version.
+		lines[i] = l[strings.LastIndexByte(l, '\r')+1:]
+	}
+	return strings.Trim(strings.Join(lines, "\n"), "\n")
 }
 
 func lastLine(s string) string {
-	lines := strings.Split(strings.TrimSpace(s), "\n")
-	r := []rune(strings.ToValidUTF8(strings.TrimSpace(lines[len(lines)-1]), "?"))
+	s = strings.TrimSpace(s)
+	r := []rune(strings.TrimSpace(s[strings.LastIndexByte(s, '\n')+1:]))
 	if len(r) > 140 {
 		r = append(r[:139], '…')
 	}

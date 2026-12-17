@@ -17,6 +17,7 @@ import (
 	"phonedeck/service/internal/pairing"
 	"phonedeck/service/internal/phones"
 	"phonedeck/service/internal/platform"
+	"phonedeck/service/internal/runner"
 )
 
 const (
@@ -24,7 +25,8 @@ const (
 	secondTap = 4 * time.Second
 	maxBytes  = 4096 // the most a phone may send in one message
 	pingEvery = 10 * time.Second
-	maxAtOnce = 4 // buttons one phone may have running
+	maxAtOnce = 4               // buttons one phone may have running
+	lookEvery = 2 * time.Second // how soon a change to config.json reaches the phone
 )
 
 // in is everything a phone can send. There is no field for a command, so none can be sent.
@@ -49,6 +51,9 @@ type out struct {
 	ID    string `json:"id,omitempty"`
 	State string `json:"state,omitempty"`
 	Line  string `json:"line,omitempty"`
+	// What a command printed, never the command itself, and how long it took.
+	Output string `json:"output,omitempty"`
+	MS     int64  `json:"ms,omitempty"`
 	// deck
 	Name  string `json:"name,omitempty"`
 	OS    string `json:"os,omitempty"`
@@ -73,7 +78,7 @@ type Server struct {
 	Cert   tls.Certificate
 	Phones *phones.Store
 	Codes  *pairing.Codes
-	Do     func(config.Action) (string, error)
+	Do     func(config.Action) (runner.Result, error)
 
 	mu   sync.Mutex
 	live map[*conn]bool
@@ -132,10 +137,12 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	log.Printf("%s connected", c.phone.Name)
 	defer log.Printf("%s disconnected", c.phone.Name)
 
+	seen := config.Changed(s.Dir)
 	if !s.sendDeck(ctx, c) {
 		return
 	}
 	go keepAlive(ctx, c)
+	go s.followConfig(ctx, c, seen)
 	for {
 		m, err := read(ctx, c)
 		if err != nil {
@@ -223,11 +230,28 @@ func (s *Server) sendDeck(ctx context.Context, c *conn) bool {
 	for _, p := range cfg.Pages {
 		q := page{Name: p.Name, Buttons: []button{}}
 		for _, b := range p.Buttons {
-			q.Buttons = append(q.Buttons, button{b.ID, b.Label, b.Icon, b.Color, b.Confirm})
+			if b.Here() != nil { // leave out buttons meant for another system
+				q.Buttons = append(q.Buttons, button{b.ID, b.Label, b.Icon, b.Color, b.Confirm})
+			}
 		}
 		o.Pages = append(o.Pages, q)
 	}
 	return send(ctx, c, o)
+}
+
+// followConfig sends the buttons again when config.json is edited.
+func (s *Server) followConfig(ctx context.Context, c *conn, seen time.Time) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(lookEvery):
+		}
+		if now := config.Changed(s.Dir); !now.Equal(seen) {
+			seen = now
+			s.sendDeck(ctx, c)
+		}
+	}
 }
 
 func (s *Server) press(ctx context.Context, c *conn, m in) {
@@ -241,7 +265,7 @@ func (s *Server) press(ctx context.Context, c *conn, m in) {
 		return
 	}
 	b := cfg.Find(m.ID)
-	if b == nil {
+	if b == nil || b.Here() == nil {
 		result("failed", "That button is gone")
 		s.sendDeck(ctx, c)
 		return
@@ -258,14 +282,17 @@ func (s *Server) press(ctx context.Context, c *conn, m in) {
 	}
 	go func() {
 		defer func() { <-c.slots }()
-		line, err := s.Do(b.Action)
+		began := time.Now()
+		r, err := s.Do(*b.Here())
+		o := out{Type: "result", ID: m.ID, State: "ok", Line: r.Line, Output: r.Output, MS: time.Since(began).Milliseconds()}
 		if err != nil {
 			log.Printf("%s pressed %s: failed: %v", c.phone.Name, b.Label, err)
-			result("failed", err.Error())
+			o.State, o.Line = "failed", err.Error()
+			send(ctx, c, o)
 			return
 		}
 		log.Printf("%s pressed %s: ok", c.phone.Name, b.Label)
-		result("ok", line)
+		send(ctx, c, o)
 	}()
 }
 

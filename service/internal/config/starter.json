@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "name": "",
+  "pages": [
+    {
+      "name": "Dev",
+      "buttons": [
+        {
+          "id": "editor", "label": "Notepad", "icon": "note", "color": "blue",
+          "action": { "open": ["notepad.exe"] },
+          "mac": { "open": ["open", "-a", "TextEdit"] },
+          "linux": { "open": ["xdg-open", "."] }
+        },
+        {
+          "id": "browser", "label": "Browser", "icon": "globe", "color": "orange",
+          "action": { "url": "https://www.google.com" }
+        },
+        {
+          "id": "screenshot", "label": "Screenshot", "icon": "screenshot", "color": "cyan",
+          "action": { "hotkey": "win+shift+s" },
+          "mac": { "hotkey": "cmd+shift+4" },
+          "linux": { "hotkey": "printscreen" }
+        },
+        {
+          "id": "ping", "label": "Ping", "icon": "terminal", "color": "green",
+          "action": { "run": ["ping", "-c", "3", "127.0.0.1"], "dir": "~" },
+          "windows": { "run": ["ping", "-n", "3", "127.0.0.1"], "dir": "~" }
+        },
+        {
+          "id": "fail", "label": "Fail demo", "icon": "git", "color": "pink",
+          "action": { "run": ["git", "no-such-command"] }
+        },
+        {
+          "id": "lock", "label": "Lock PC", "icon": "lock", "color": "dark", "confirm": true,
+          "windows": { "run": ["rundll32.exe", "user32.dll,LockWorkStation"] },
+          "mac": { "hotkey": "ctrl+cmd+q" },
+          "linux": { "run": ["loginctl", "lock-session"] }
+        }
+      ]
+    },
+    {
+      "name": "Media",
+      "buttons": [
+        { "id": "previous", "label": "Previous", "icon": "previous", "color": "blue", "action": { "media": "previous" } },
+        { "id": "playpause", "label": "Play", "icon": "play", "color": "green", "action": { "media": "playpause" } },
+        { "id": "next", "label": "Next", "icon": "next", "color": "blue", "action": { "media": "next" } },
+        { "id": "volumedown", "label": "Quieter", "icon": "volumedown", "color": "orange", "action": { "media": "volumedown" } },
+        { "id": "mute", "label": "Mute", "icon": "mute", "color": "pink", "action": { "media": "mute" } },
+        { "id": "volumeup", "label": "Louder", "icon": "volumeup", "color": "orange", "action": { "media": "volumeup" } }
+      ]
+    }
+  ]
+}
