@@ -60,6 +60,19 @@ abstract final class Motion {
   static const arriveScale = .8;
   static const arriveOpacity = .2;
 
+  // Live tiles
+  static final glide = _ms(600); // numbers
+  static final grab = _ms(300);
+  static const litGrab = Size(1.02, 1.12);
+  static const blocksGrab = Size(1.1, 1.02); // upright
+  static final slash = _ms(300);
+  static final box = _ms(500);
+  static final boxNext = _ms(70);
+  static final boxColour = _ms(300);
+  static const boxDown = .18;
+  static final spin = _ms(4000); // one turn of the record
+  static final bars = _ms(6300); // the sound bars repeat after this
+
   // Text and theme
   static final line = _ms(280);
   static const lineRise = 6.0;

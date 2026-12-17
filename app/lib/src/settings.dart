@@ -20,6 +20,7 @@ class Settings extends ChangeNotifier {
     mode = Mode.values.asNameMap()[saved['mode']] ?? Mode.system;
     awake = saved['awake'] as bool? ?? true;
     Buzz.on = vibrate = saved['vibrate'] as bool? ?? true;
+    tiles = saved['tiles'] as bool? ?? true;
   }
 
   final void Function(String name, Object value)? _save;
@@ -28,6 +29,7 @@ class Settings extends ChangeNotifier {
   late Mode mode;
   late bool awake;
   late bool vibrate;
+  late bool tiles;
   final _open = <Panel>[];
 
   Panel? get panel => _open.lastOrNull;
@@ -45,6 +47,8 @@ class Settings extends ChangeNotifier {
     Buzz.on = v;
     _set('vibrate', vibrate = v);
   }
+
+  void setTiles(bool v) => _set('tiles', tiles = v);
 
   void _set(String name, Object value) {
     _save?.call(name, value);

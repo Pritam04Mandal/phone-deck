@@ -90,11 +90,12 @@ class Computer {
 }
 
 class Deck {
-  const Deck(this.name, this.os, this.pages);
+  const Deck(this.name, this.os, this.pages, {this.tiles = false});
 
   final String name;
   final String os;
   final List<DeckPage> pages;
+  final bool tiles; // the computer can fill the live tiles
 
   DeckButton? find(String id) {
     for (final p in pages) {
@@ -109,7 +110,7 @@ class Deck {
   Deck reordered(int page, List<String> ids) => Deck(name, os, [
     for (final (i, p) in pages.indexed)
       if (i == page) DeckPage(p.name, [for (final id in ids) find(id)!]) else p,
-  ]);
+  ], tiles: tiles);
 
   static Deck from(Map<String, dynamic> m) =>
       Deck(m['name'] ?? '', m['os'] ?? '', [
@@ -118,8 +119,70 @@ class Deck {
             for (final b in p['buttons'] ?? const [])
               DeckButton(b['id'], b['label'], b['icon'], b['color']),
           ]),
-      ]);
+      ], tiles: m['tiles'] ?? false);
 }
+
+/// What the live tiles show. A missing part is not available on the computer right now.
+class Live {
+  const Live({
+    this.cpu,
+    this.memory,
+    this.volume,
+    this.volumeMuted = false,
+    this.micMuted,
+    this.song,
+    this.running = 0,
+    this.boxes,
+  });
+
+  final int? cpu, memory, volume;
+  final bool volumeMuted;
+  final bool? micMuted;
+  final Song? song;
+  final int running;
+  final List<Box>? boxes;
+
+  static Live from(Map<String, dynamic> m) {
+    final song = m['song'], boxes = m['containers'];
+    return Live(
+      cpu: m['cpu'],
+      memory: m['memory'],
+      volume: m['volume']?['level'],
+      volumeMuted: m['volume']?['muted'] ?? false,
+      micMuted: m['mic']?['muted'],
+      song: song == null
+          ? null
+          : (
+              title: song['title'] ?? '',
+              artist: song['artist'] ?? '',
+              playing: song['playing'] ?? false,
+            ),
+      running: boxes?['running'] ?? 0,
+      boxes: boxes == null
+          ? null
+          : [
+              for (final b in boxes['list'] ?? const [])
+                (name: b['name'], up: b['up']),
+            ],
+    );
+  }
+
+  /// The same, with the parts this phone just changed itself.
+  Live but({int? volume, bool? micMuted, bool? playing}) => Live(
+    cpu: cpu,
+    memory: memory,
+    volume: volume ?? this.volume,
+    volumeMuted: volume == null && volumeMuted,
+    micMuted: micMuted ?? this.micMuted,
+    song: song == null || playing == null
+        ? song
+        : (title: song!.title, artist: song!.artist, playing: playing),
+    running: running,
+    boxes: boxes,
+  );
+}
+
+typedef Song = ({String title, String artist, bool playing});
 
 /// What happened after a press.
 class PressResult {

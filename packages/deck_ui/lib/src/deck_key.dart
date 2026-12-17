@@ -274,11 +274,24 @@ class _DeckKeyState extends State<DeckKey> with TickerProviderStateMixin {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.style(t.lit ? 15 : 13, weight: 600, color: look.ink),
+                // A label that is a little too wide shrinks. A much longer one is cut off.
+                LayoutBuilder(
+                  builder: (_, box) => FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: box.maxWidth * 1.3),
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.style(
+                          t.lit ? 15 : 13,
+                          weight: 600,
+                          color: look.ink,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),

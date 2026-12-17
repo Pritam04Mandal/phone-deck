@@ -58,6 +58,78 @@ class DeckConnection extends ChangeNotifier {
     return null;
   }
 
+  // ---- live tiles
+
+  Live? _told; // the last the computer said
+  int?
+  _volume; // what this phone just asked for, until the computer has caught up
+  bool? _mic, _playing;
+  Timer? _settle, _volumeSoon;
+  bool _wantsLive = true;
+
+  /// What the tiles show, or null before the computer said anything.
+  Live? get live =>
+      _told?.but(volume: _volume, micMuted: _mic, playing: _playing);
+
+  @visibleForTesting
+  set live(Live? v) => _told = v;
+
+  /// The computer only measures while a phone asks for it.
+  set wantsLive(bool v) {
+    if (v == _wantsLive) return;
+    _wantsLive = v;
+    if (online) _askLive();
+  }
+
+  void _askLive() {
+    if (deck!.tiles) _send({'type': 'live', 'on': _wantsLive});
+  }
+
+  void setVolume(int level) {
+    if (!online) return;
+    _volume = level;
+    // A drag gives far more steps than the computer needs. The last one is always sent.
+    _volumeSoon ??= Timer(const Duration(milliseconds: 50), () {
+      _volumeSoon = null;
+      if (_volume != null) _send({'type': 'volume', 'level': _volume!});
+    });
+    _changed();
+  }
+
+  void toggleMic() {
+    final muted = live?.micMuted;
+    if (!online || muted == null) return;
+    _mic = !muted;
+    _send({'type': 'mic', 'muted': !muted});
+    _changed();
+  }
+
+  void togglePlay() {
+    final song = live?.song;
+    if (!online || song == null) return;
+    _playing = !song.playing;
+    _send({'type': 'media'});
+    _changed();
+  }
+
+  /// Shows the change at once. Soon after, only what the computer says counts again.
+  void _changed() {
+    _settle?.cancel();
+    _settle = Timer(const Duration(milliseconds: 1500), () {
+      _forget();
+      notifyListeners();
+    });
+    notifyListeners();
+  }
+
+  void _forget() {
+    _settle?.cancel();
+    _volumeSoon?.cancel();
+    _volume = null;
+    _mic = _playing = null;
+    _volumeSoon = null;
+  }
+
   /// Puts the buttons of a page in another order, here and on the computer.
   void reorder(int page, List<String> ids) {
     if (!online) return;
@@ -251,7 +323,10 @@ class DeckConnection extends ChangeNotifier {
         offer = null;
       case 'deck':
         deck = Deck.from(m);
-        if (!online) arrivals++;
+        if (!online) {
+          arrivals++;
+          _askLive();
+        }
         online = true;
         waiting = false;
         _patience?.cancel();
@@ -261,6 +336,8 @@ class DeckConnection extends ChangeNotifier {
           computer = c.named(deck!.name);
           await _vault.save(computer!);
         }
+      case 'status':
+        _told = Live.from(m['live'] ?? const {});
       case 'result':
         _result(m);
       case 'problem':
@@ -277,6 +354,7 @@ class DeckConnection extends ChangeNotifier {
         final name = computer?.name ?? 'The computer';
         computer = null;
         deck = null;
+        _told = null;
         online = false;
         waiting = false;
         shown = null;
@@ -332,6 +410,7 @@ class DeckConnection extends ChangeNotifier {
   void _offline() {
     if (online) _wait();
     online = false;
+    _forget();
     last = null;
     for (final t in _timers.values) {
       t.cancel();

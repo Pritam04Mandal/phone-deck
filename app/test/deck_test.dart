@@ -135,6 +135,83 @@ void main() {
     expect(t.binding.hasScheduledFrame, isFalse);
   });
 
+  testWidgets('live tiles show a change at once, then follow the computer', (
+    t,
+  ) async {
+    for (final theme in allThemes) {
+      final c = await online(live: sample);
+      await show(t, c, Settings(), theme: theme, still: true);
+      await t.pump(const Duration(seconds: 1));
+      await t.tap(find.text('Mic live'));
+      await t.pump();
+      expect(find.text('Mic muted'), findsOneWidget);
+      await t.tap(find.bySemanticsLabel('Pause'));
+      await t.pump();
+      expect(c.live!.song!.playing, isFalse);
+
+      final box = t.getRect(find.byType(VolumeTile));
+      final upright = box.height > box.width;
+      final finger = await t.startGesture(box.center);
+      expect(c.live!.volume, closeTo(50, 1));
+      await finger.moveTo(upright ? box.topCenter : box.centerRight);
+      await t.pump();
+      expect(c.live!.volume, 100);
+      await finger.cancel();
+      await t.pump();
+      expect(c.live!.volume, 62, reason: 'Android took the touch');
+
+      await t.pump(const Duration(seconds: 2));
+      expect(c.live!.micMuted, isFalse, reason: 'the computer never agreed');
+      expect(c.live!.song!.playing, isTrue);
+      await t.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets(
+    'the record only turns while music plays, and never without motion',
+    (t) async {
+      for (final theme in [DeckTheme.litDark, DeckTheme.blocksLight]) {
+        for (final (playing, still) in [
+          (true, false),
+          (false, false),
+          (true, true),
+        ]) {
+          final c = await online(live: sample.but(playing: playing));
+          await show(t, c, Settings(), theme: theme, still: still);
+          for (var i = 0; i < 10; i++) {
+            await t.pump(const Duration(milliseconds: 200));
+          }
+          expect(t.binding.hasScheduledFrame, playing && !still);
+          await t.pumpWidget(const SizedBox());
+        }
+      }
+    },
+  );
+
+  testWidgets('tiles are left out when switched off or not supported', (
+    t,
+  ) async {
+    await show(
+      t,
+      await online(live: sample),
+      Settings(saved: {'tiles': false}),
+    );
+    await t.pumpAndSettle();
+    expect(find.byType(VolumeTile), findsNothing);
+    await show(t, await online(), Settings());
+    await t.pumpAndSettle();
+    expect(find.byType(VolumeTile), findsNothing);
+    expect(find.byType(DeckKey), findsNWidgets(6));
+  });
+
+  test('a status without any parts is fine', () {
+    final live = Live.from(const {});
+    expect(
+      (live.cpu, live.volume, live.micMuted, live.boxes),
+      (null, null, null, null),
+    );
+  });
+
   testWidgets('every screen fits every theme, size and text size', (t) async {
     for (final theme in allThemes) {
       for (final (size, text) in [
@@ -155,6 +232,12 @@ void main() {
         }
 
         await screen(Settings());
+        for (final live in [sample.but(playing: false), const Live()]) {
+          final c = await online(live: live);
+          await show(t, c, Settings(), size: size, text: text, theme: theme);
+          await t.pumpAndSettle();
+          await t.pumpWidget(const SizedBox());
+        }
         await screen(Settings(), result: true);
         await screen(Settings()..open(Panel.settings));
         await screen(Settings()..open(Panel.theme));

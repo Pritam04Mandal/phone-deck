@@ -9,3 +9,4 @@ export 'src/motion.dart';
 export 'src/pages.dart';
 export 'src/pieces.dart';
 export 'src/theme.dart';
+export 'src/tiles.dart';

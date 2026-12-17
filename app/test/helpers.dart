@@ -39,6 +39,21 @@ const deck = Deck('PC', 'Windows', [
   DeckPage('Media', [DeckButton('next', 'Next', 'next', 'blue')]),
 ]);
 
+const sample = Live(
+  cpu: 34,
+  memory: 51,
+  volume: 62,
+  micMuted: false,
+  song: (title: 'Late Shift', artist: 'Sample track', playing: true),
+  running: 3,
+  boxes: [
+    (name: 'api', up: true),
+    (name: 'db', up: true),
+    (name: 'web', up: true),
+    (name: 'redis', up: false),
+  ],
+);
+
 const computer = Computer(
   port: 1,
   fingerprint: '',
@@ -58,12 +73,14 @@ const failed = PressResult(
 );
 
 /// A connection that looks online, without a computer.
-Future<DeckConnection> online() async {
+/// With [live], the computer also fills the live tiles.
+Future<DeckConnection> online({Live? live}) async {
   final c = DeckConnection(NoVault());
   await c.load();
   return c
     ..computer = computer
-    ..deck = deck
+    ..deck = Deck(deck.name, deck.os, deck.pages, tiles: live != null)
+    ..live = live
     ..online = true;
 }
 

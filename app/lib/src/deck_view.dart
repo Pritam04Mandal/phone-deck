@@ -7,7 +7,7 @@ import 'connection.dart';
 import 'models.dart';
 import 'settings.dart';
 
-/// The buttons, from design/screens 04 and 05. The live tiles come in a later phase.
+/// The buttons and live tiles, from design/screens 04 and 05. Without tiles the keys get their room.
 class DeckView extends StatefulWidget {
   const DeckView(this.c, this.s, {super.key});
   final DeckConnection c;
@@ -63,6 +63,20 @@ class _DeckViewState extends State<DeckView>
     widget.c.arrived = widget.c.arrivals;
     final t = DeckTheme.of(context);
     final wide = MediaQuery.orientationOf(context) == Orientation.landscape;
+    if (widget.s.tiles && widget.c.deck!.tiles) {
+      // Tiles have a fixed size, so very large text can only grow part of the way in them.
+      return MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.3,
+        child: Builder(
+          builder: (_) => switch ((t.lit, wide)) {
+            (true, false) => _litTallLive(t),
+            (true, true) => _litWideLive(t),
+            (false, false) => _blocksTallLive(t),
+            (false, true) => _blocksWideLive(t),
+          },
+        ),
+      );
+    }
     return switch ((t.lit, wide)) {
       (true, false) => _litTall(t),
       (true, true) => _litWide(t),
@@ -174,6 +188,206 @@ class _DeckViewState extends State<DeckView>
     ),
   );
 
+  // ---- layouts with live tiles
+
+  Widget _litTallLive(DeckTheme t) => Padding(
+    padding: const EdgeInsets.fromLTRB(18, 20, 18, 16),
+    child: Column(
+      children: [
+        Row(
+          children: [
+            Expanded(child: _nameAndLine(t)),
+            const SizedBox(width: 12),
+            _usb(t),
+            const SizedBox(width: 8),
+            _settings(48),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Expanded(
+          child: _Grid(3, 4, [
+            _Cell(0, 1, 3, 2, _keys(t, tall: true)),
+            _Cell(0, 0, 2, 1, _dim(_song())),
+            _Cell(2, 0, 1, 1, _dim(_cpu())),
+            _Cell(0, 3, 2, 1, _dim(_boxes())),
+            _Cell(2, 3, 1, 1, _dim(_mic())),
+          ]),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(height: 56, child: _dim(_volume())),
+        if (_count > 1) ...[const SizedBox(height: 12), _tabs()],
+      ],
+    ),
+  );
+
+  Widget _litWideLive(DeckTheme t) => Padding(
+    padding: const EdgeInsets.all(16),
+    child: Row(
+      children: [
+        SizedBox(
+          width: 264,
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(child: _nameAndLine(t)),
+                  const SizedBox(width: 12),
+                  _usb(t),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Expanded(child: _dim(_song())),
+              const SizedBox(height: 12),
+              SizedBox(height: 56, child: _dim(_volume())),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _count > 1 ? _tabs() : const SizedBox.shrink(),
+                  ),
+                  const SizedBox(width: 8),
+                  _settings(54),
+                ],
+              ),
+            ],
+          ),
+        ),
+        SizedBox(width: t.gap),
+        Expanded(
+          child: _Grid(4, 3, [
+            // Six keys fill the first row and half of the second. The gauges take the rest of it.
+            _Cell(0, 0, 4, 2, _keys(t, tall: true, spill: t.gap, columns: 4)),
+            _Cell(2, 1, 1, 1, _dim(_cpu())),
+            _Cell(
+              3,
+              1,
+              1,
+              1,
+              _dim(
+                GaugeTile(
+                  'Memory %',
+                  value: widget.c.live?.memory,
+                  color: GaugeTile.memory,
+                ),
+              ),
+            ),
+            _Cell(0, 2, 3, 1, _dim(_boxes())),
+            _Cell(3, 2, 1, 1, _dim(_mic())),
+          ]),
+        ),
+      ],
+    ),
+  );
+
+  Widget _blocksTallLive(DeckTheme t) => Padding(
+    padding: const EdgeInsets.all(18),
+    child: Column(
+      children: [
+        Row(
+          children: [
+            Expanded(child: _computer(t)),
+            const SizedBox(width: 8),
+            _settings(56),
+          ],
+        ),
+        SizedBox(height: t.gap),
+        Expanded(
+          child: _Grid(4, 6, [
+            _Cell(1, 2, 3, 2, _keys(t, tall: true, spill: t.gap)),
+            _Cell(0, 0, 2, 2, _dim(_load())),
+            _Cell(2, 0, 2, 2, _dim(_song())),
+            _Cell(0, 2, 1, 2, _dim(_volume(upright: true))),
+            _Cell(0, 4, 2, 2, _dim(_boxes())),
+            _Cell(2, 4, 2, 1, _dim(_mic(across: true))),
+            _Cell(2, 5, 2, 1, _statusTile(t, null, lines: 3)),
+          ]),
+        ),
+        if (_count > 1) ...[SizedBox(height: t.gap), _tabs()],
+      ],
+    ),
+  );
+
+  Widget _blocksWideLive(DeckTheme t) => Padding(
+    padding: const EdgeInsets.all(14),
+    child: Column(
+      children: [
+        Row(
+          children: [
+            Expanded(child: _computer(t)),
+            SizedBox(width: t.gap),
+            if (_count > 1) ...[
+              Expanded(child: _tabs()),
+              SizedBox(width: t.gap),
+            ],
+            _settings(52),
+          ],
+        ),
+        SizedBox(height: t.gap),
+        Expanded(
+          child: _Grid(7, 3, [
+            _Cell(4, 0, 3, 2, _keys(t, tall: true, spill: t.gap)),
+            _Cell(0, 0, 2, 2, _dim(_load())),
+            _Cell(2, 0, 2, 2, _dim(_song())),
+            _Cell(0, 2, 2, 1, _dim(_volume())),
+            _Cell(2, 2, 2, 1, _dim(_boxes(short: true))),
+            _Cell(4, 2, 1, 1, _dim(_mic())),
+            _Cell(5, 2, 2, 1, _statusTile(t, null, lines: 2)),
+          ]),
+        ),
+      ],
+    ),
+  );
+
+  // ---- live tiles
+
+  /// Like the keys, tiles wait while the link is down.
+  Widget _dim(Widget tile) => IgnorePointer(
+    ignoring: !widget.c.online,
+    child: AnimatedOpacity(
+      duration: Motion.fade,
+      opacity: widget.c.online ? 1 : Motion.waitOpacity,
+      child: tile,
+    ),
+  );
+
+  Widget _cpu() =>
+      GaugeTile('CPU %', value: widget.c.live?.cpu, color: GaugeTile.cpu);
+
+  Widget _load() => LoadTile(
+    os: widget.c.deck!.os,
+    cpu: widget.c.live?.cpu,
+    memory: widget.c.live?.memory,
+  );
+
+  Widget _song() {
+    final live = widget.c.live, song = live?.song;
+    return SongTile(
+      title: live == null ? '' : song?.title,
+      artist: song?.artist ?? '',
+      playing: song?.playing ?? false,
+      onToggle: widget.c.togglePlay,
+    );
+  }
+
+  Widget _boxes({bool short = false}) => ContainersTile(
+    boxes: widget.c.live?.boxes,
+    running: widget.c.live?.running ?? 0,
+    short: short,
+  );
+
+  Widget _mic({bool across = false}) => MicTile(
+    muted: widget.c.live?.micMuted,
+    onToggle: widget.c.toggleMic,
+    across: across,
+  );
+
+  Widget _volume({bool upright = false}) => VolumeTile(
+    level: widget.c.live?.volume,
+    muted: widget.c.live?.volumeMuted ?? false,
+    onChanged: widget.c.setVolume,
+    upright: upright,
+  );
+
   // ---- parts
 
   Widget _settings(double size) => RoundButton(
@@ -245,21 +459,22 @@ class _DeckViewState extends State<DeckView>
     ),
   );
 
-  Widget _statusTile(DeckTheme t, double? height) => ConstrainedBox(
-    constraints: BoxConstraints(minHeight: height ?? 0),
-    child: Tile(
-      color: t.status.fill,
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        heightFactor: height == null ? null : 1,
-        child: _line(
-          (_) => t.style(17, weight: 600, height: 1.2, color: t.status.ink),
-          height == null ? 5 : 2,
+  Widget _statusTile(DeckTheme t, double? height, {int? lines}) =>
+      ConstrainedBox(
+        constraints: BoxConstraints(minHeight: height ?? 0),
+        child: Tile(
+          color: t.status.fill,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            heightFactor: height == null ? null : 1,
+            child: _line(
+              (_) => t.style(17, weight: 600, height: 1.2, color: t.status.ink),
+              lines ?? (height == null ? 5 : 2),
+            ),
+          ),
         ),
-      ),
-    ),
-  );
+      );
 
   Widget _line(TextStyle Function(bool bad) style, int lines) {
     final c = widget.c, last = c.last, running = c.running;
@@ -296,7 +511,12 @@ class _DeckViewState extends State<DeckView>
         _slider.go(i, still: MediaQuery.disableAnimationsOf(context)),
   );
 
-  Widget _keys(DeckTheme t, {bool tall = false, double spill = 18}) {
+  Widget _keys(
+    DeckTheme t, {
+    bool tall = false,
+    double spill = 18,
+    int columns = 3,
+  }) {
     final c = widget.c;
     return SwipePages(
       slider: _slider,
@@ -317,8 +537,46 @@ class _DeckViewState extends State<DeckView>
             arrival: c.arrivals,
             arriveNow: _arriveNow,
             tall: tall,
+            columns: columns,
           ),
       ],
+    );
+  }
+}
+
+/// A tile and the cells it covers.
+class _Cell {
+  const _Cell(this.col, this.row, this.cols, this.rows, this.child);
+  final int col, row, cols, rows;
+  final Widget child;
+}
+
+/// Equal cells that fill the space. Later cells are drawn above earlier ones.
+class _Grid extends StatelessWidget {
+  const _Grid(this.cols, this.rows, this.cells);
+  final int cols, rows;
+  final List<_Cell> cells;
+
+  @override
+  Widget build(BuildContext context) {
+    final gap = DeckTheme.of(context).gap;
+    return LayoutBuilder(
+      builder: (_, box) {
+        final w = (box.maxWidth + gap) / cols, h = (box.maxHeight + gap) / rows;
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            for (final c in cells)
+              Positioned(
+                left: c.col * w,
+                top: c.row * h,
+                width: c.cols * w - gap,
+                height: c.rows * h - gap,
+                child: c.child,
+              ),
+          ],
+        );
+      },
     );
   }
 }

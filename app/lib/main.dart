@@ -36,6 +36,7 @@ class _PhoneDeckAppState extends State<PhoneDeckApp>
   @override
   void initState() {
     super.initState();
+    _connection.wantsLive = _settings.tiles;
     _connection.visible = true;
     _life = AppLifecycleListener(
       onShow: () => _connection.visible = true,
@@ -67,6 +68,7 @@ class _PhoneDeckAppState extends State<PhoneDeckApp>
       _handlesBack = handles;
       SystemNavigator.setFrameworkHandlesBack(handles);
     }
+    _connection.wantsLive = _settings.tiles;
     final awake = _settings.awake && _connection.online;
     if (awake != _awake) AndroidBridge.keepAwake(_awake = awake);
   }

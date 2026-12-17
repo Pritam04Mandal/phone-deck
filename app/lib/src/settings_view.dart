@@ -40,6 +40,12 @@ class SettingsView extends StatelessWidget {
                 on: s.vibrate,
                 onChanged: s.setVibrate,
               ),
+              SwitchRow(
+                'Show live tiles',
+                detail: 'CPU, music, volume, containers',
+                on: s.tiles,
+                onChanged: s.setTiles,
+              ),
             ],
           ),
         ),

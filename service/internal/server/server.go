@@ -67,6 +67,7 @@ type out struct {
 	Name  string `json:"name,omitempty"`
 	OS    string `json:"os,omitempty"`
 	Pages []page `json:"pages,omitempty"`
+	Tiles bool   `json:"tiles,omitempty"` // this system can fill the live tiles
 	// status
 	Live *live.Status `json:"live,omitempty"`
 }
@@ -271,7 +272,7 @@ func (s *Server) sendDeck(ctx context.Context, c *conn) bool {
 		log.Print(err)
 		return send(ctx, c, out{Type: "problem", Line: "config.json on the computer has a mistake"})
 	}
-	o := out{Type: "deck", Name: cfg.Name, OS: platform.OSName}
+	o := out{Type: "deck", Name: cfg.Name, OS: platform.OSName, Tiles: platform.HasSensors}
 	for _, p := range cfg.Pages {
 		q := page{Name: p.Name, Buttons: []button{}}
 		for _, b := range p.Buttons {

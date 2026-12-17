@@ -1,5 +1,10 @@
 package platform
 
+import "runtime"
+
+// HasSensors is false where the live tiles would all be empty. The phone then leaves them out.
+const HasSensors = runtime.GOOS == "windows"
+
 // What the live tiles show. Each system reads these in its own sensors file:
 //
 //	CPUTimes()            busy and total time since the computer started

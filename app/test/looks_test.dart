@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:phone_deck/src/models.dart';
 import 'package:phone_deck/src/screens.dart';
 import 'package:phone_deck/src/settings.dart';
 
@@ -23,8 +24,9 @@ void main() {
         bool setup = false,
         bool offline = false,
         bool result = false,
+        Live? live,
       }) async {
-        final c = await online();
+        final c = await online(live: live);
         if (setup) c.computer = null;
         if (offline) {
           c
@@ -38,7 +40,10 @@ void main() {
         final s = Settings(saved: {'look': theme.look.name});
         if (panel != null) s.open(panel);
         await show(t, c, s, size: size, theme: theme);
-        await t.pumpAndSettle();
+        // The record turns for as long as the music plays, so this cannot wait for it to settle.
+        for (var i = 0; i < 12; i++) {
+          await t.pump(const Duration(milliseconds: 100));
+        }
         await expectLater(
           find.byType(Home),
           matchesGoldenFile('goldens/$name-${nameOf(theme)}.png'),
@@ -46,7 +51,14 @@ void main() {
         await t.pumpWidget(const SizedBox());
       }
 
+      const wide = Size(844, 390);
+      const none = Live(song: (title: '', artist: '', playing: false));
       await picture('03-setup', setup: true);
+      await picture('04-live', live: sample);
+      await picture('04-live-phone', live: sample, size: const Size(360, 740));
+      await picture('05-live-wide', live: sample, size: wide);
+      await picture('04-live-none', live: none);
+      await picture('05-live-none-wide', live: none, size: wide);
       await picture('04-deck');
       await picture('05-deck-wide', size: const Size(844, 390));
       await picture('06-result', result: true);
