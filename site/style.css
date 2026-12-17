@@ -12,6 +12,7 @@
   --text: #fff;
   --muted: #b4bac5;
   --good: #2be08a;
+  --shade: .45;
 }
 
 @media (prefers-color-scheme: light) {
@@ -22,6 +23,7 @@
     --text: #14151a;
     --muted: #4a4e57;
     --good: #0b6b3f;
+    --shade: .16;
   }
 }
 
@@ -55,39 +57,13 @@ p { max-width: 38rem; margin: 1rem 0 0; }
 
 section { margin-top: 5rem; }
 
-.hero {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-  gap: 3.5rem;
-  margin-top: 2rem;
-}
 .lead { font-size: 1.3rem; color: var(--muted); }
 .status strong { color: var(--good); font-weight: 600; }
 
-.phones { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
-figure { margin: 0; }
-figure:last-child { margin-top: 3rem; }
-figure img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border: 6px solid #2b2f38;
-  border-radius: 2rem;
-}
-figcaption { margin-top: .75rem; text-align: center; color: var(--muted); }
 
 a { color: inherit; text-underline-offset: .2em; }
 a:focus-visible { outline: 3px solid #2f6bff; outline-offset: 3px; border-radius: 4px; }
 
-.window img {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin-top: 2rem;
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-}
 
 .features {
   display: grid;
@@ -114,8 +90,162 @@ dd { margin: .3rem 0 0; color: var(--muted); }
 footer { margin-top: 5rem; padding-block: 1.5rem 2.5rem; color: var(--muted); font-size: .95rem; }
 
 @media (max-width: 48rem) {
-  .hero { grid-template-columns: 1fr; gap: 2.5rem; }
-  .phones { max-width: 26rem; }
   section { margin-top: 3.5rem; }
   .private { padding: 1.5rem; }
+}
+
+.button {
+  margin-left: auto;
+  padding: .6rem 1.2rem;
+  border-radius: 1.5rem;
+  background: var(--text);
+  color: var(--back);
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* The tour, one step below the other */
+.tour { display: grid; gap: 5rem; margin-top: 2rem; }
+.tour article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(26%, 13rem);
+  align-items: center;
+  gap: 1.5rem 2rem;
+}
+.words { grid-column: 1 / -1; }
+.tour img { display: block; width: 100%; height: auto; }
+.window img { border: 1px solid var(--line); border-radius: 1rem; }
+.screen img { border: 5px solid #2b2f38; border-radius: 1.6rem; }
+
+/* The tour as one scene. tour.js adds .live, unless animations are turned off. */
+html.live { overflow-x: clip; }
+.live body { overflow-x: clip; }
+.live .tour { display: block; height: calc(var(--steps) * 90vh); margin-top: -4.8rem; }
+.live .top { position: relative; z-index: 3; }
+.pin { position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 34rem; }
+
+.texts { position: absolute; z-index: 2; inset: 0 auto 0 0; width: 35%; display: grid; align-items: center; pointer-events: none; }
+.live .tour article {
+  display: block;
+  grid-area: 1 / 1;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(3rem);
+  transition: opacity .35s, transform .5s cubic-bezier(.2, .7, .2, 1), visibility 0s .35s;
+}
+.live .tour article.gone { transform: translateY(-3rem); }
+.live .tour article.on { opacity: 1; visibility: visible; transform: none; transition-delay: .12s, .12s, 0s; pointer-events: auto; }
+.live .tour h1 { font-size: clamp(2.2rem, 4.2vw, 3.3rem); }
+.live .tour h2 { font-size: clamp(2rem, 3.4vw, 2.75rem); letter-spacing: -.015em; }
+.live .tour p { font-size: 1.15rem; }
+
+.stage {
+  --w: min(17rem, 29.5vh);        /* the width of the phone */
+  --u: calc(var(--w) / 390);      /* one unit of its screen */
+  position: absolute;
+  inset: 0 calc((100% - 100vw) / 2) 0 41%;
+  perspective: 1500px;
+  opacity: var(--come, 0);
+}
+.windows, .phone { position: absolute; top: 50%; transform-style: preserve-3d; }
+.windows {
+  left: calc(var(--side) * 1%);
+  width: min(100%, 58rem);
+  aspect-ratio: 1920 / 1290;
+  transform: translateY(-54%) translateZ(calc(var(--apart) * -260px)) rotateX(var(--wx)) rotateY(var(--wy));
+}
+.windows .window { position: absolute; inset: 0; will-change: transform, opacity; }
+.windows img { height: 100%; box-shadow: 0 2rem 4rem rgb(0 0 0 / var(--shade)); }
+
+.phone {
+  left: calc(5% + var(--side) * 57%);
+  width: var(--w);
+  height: calc(var(--u) * 844);
+  margin-left: calc(-1 * var(--w) * .18 + var(--apart) * 7rem);
+  transform: translateY(-52%) translateZ(150px) rotateX(var(--rx)) rotateZ(var(--rz)) rotateY(var(--ry));
+}
+.phone .side, .face {
+  position: absolute;
+  inset: -6px;
+  border-radius: calc(var(--u) * 46);
+}
+.phone .side { background: #3a3f4a; transform: translateZ(calc(var(--n) * -2px - 1px)); }
+.phone .side:nth-child(7) { background: #22252c; box-shadow: 0 1rem 4rem rgb(0 0 0 / var(--shade)); }
+.face { overflow: hidden; border: 6px solid #22252c; background: #22252c; backface-visibility: hidden; }
+.face img { border: 0; border-radius: calc(var(--u) * 40); }
+
+.keys { position: absolute; inset: 0; transform-style: preserve-3d; }
+.keys i {
+  position: absolute;
+  left: calc(var(--u) * var(--x));
+  top: calc(var(--u) * var(--y));
+  width: calc(var(--u) * var(--tw));
+  height: calc(var(--u) * var(--th));
+  border-radius: calc(var(--u) * 24);
+}
+.hole { background: #060709; transform: translateZ(1px); }
+.key {
+  background: url(img/lit-dark.png) calc(var(--u) * var(--x) * -1) calc(var(--u) * var(--y) * -1) / calc(var(--u) * 390);
+  transform: translateZ(calc(var(--apart) * var(--z) * 1px + 2px));
+  box-shadow: 0 0 calc(var(--apart) * 2.2rem) var(--glow, transparent);
+}
+@media (prefers-color-scheme: light) {
+  .hole { background: #c3c9d4; }
+  .key { background-image: url(img/lit-light.png); }
+}
+[hidden] { display: none !important; }
+
+.bar {
+  position: absolute;
+  z-index: 3;
+  bottom: 1.5rem;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: .25rem;
+}
+.bar button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 1.4rem;
+  background: var(--surface);
+  color: var(--muted);
+  font: 500 1rem Outfit, system-ui, sans-serif;
+  cursor: pointer;
+  transition: background .25s, color .25s;
+}
+.bar button:hover { color: var(--text); }
+.bar .play { min-width: 5rem; margin-right: .5rem; color: var(--text); }
+.bar [aria-current] { background: var(--text); color: var(--back); }
+.bar [aria-current]:hover { color: var(--back); }
+.bar button:focus-visible { outline: 3px solid #2f6bff; outline-offset: 2px; }
+
+@media (max-width: 48rem) {
+  .texts { inset: auto 0 5.5rem; width: auto; align-items: end; }
+  .live .tour p { font-size: 1rem; margin-top: .6rem; }
+  .live .tour .status { font-size: .95rem; }
+  .stage { --w: min(42vw, 21.5vh); inset: 4.5rem -1.25rem 44% 0; perspective: 1000px; }
+  .windows { left: 14%; width: 92%; }
+  .phone { left: calc(10% + var(--side) * 42%); margin-left: calc(var(--apart) * 16vw); transform: translateY(-46%) translateZ(90px) rotateX(var(--rx)) rotateZ(var(--rz)) rotateY(var(--ry)); }
+  .bar { overflow-x: auto; justify-content: start; scrollbar-width: none; margin-inline: -1.25rem; padding-inline: 1.25rem; }
+  .bar button { flex: none; padding: 0 .85rem; }
+}
+
+/* Everything below the tour tips up into place as it comes into view. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .features > div, .private, .stands li {
+      animation: rise linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+    .features > div:nth-child(3n + 2) { animation-range: entry 12% entry 105%; }
+    .features > div:nth-child(3n) { animation-range: entry 24% entry 120%; }
+    @keyframes rise {
+      from { opacity: .15; transform: perspective(900px) translateY(4rem) rotateX(-32deg) scale(.94); }
+    }
+  }
 }
