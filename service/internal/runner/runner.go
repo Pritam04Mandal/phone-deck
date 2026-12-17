@@ -45,11 +45,29 @@ func Do(a config.Action) (Result, error) {
 		}
 		return Result{Line: "Sent"}, platform.SendKeys(h.Mods, h.Key)
 	case "media":
+		if a.Media == "micmute" {
+			return toggleMic()
+		}
 		return Result{Line: "Sent"}, platform.Media(a.Media)
 	case "run":
 		return run(a.Run, a.Dir)
 	}
 	return Result{}, errors.New("This button has no action")
+}
+
+// toggleMic is here and not a key press, because keyboards have no common key for it.
+func toggleMic() (Result, error) {
+	muted, err := platform.Mic()
+	if err != nil {
+		return Result{}, err
+	}
+	if err := platform.SetMic(!muted); err != nil {
+		return Result{}, err
+	}
+	if muted {
+		return Result{Line: "Mic is live"}, nil
+	}
+	return Result{Line: "Mic is muted"}, nil
 }
 
 // folder expands "~" and checks that the folder exists, so the error names the folder and not the program.

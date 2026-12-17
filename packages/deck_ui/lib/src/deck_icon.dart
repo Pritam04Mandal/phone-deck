@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:path_parsing/path_parsing.dart';
 
-/// Outline icons on a 24 x 24 grid. Paths come from design/source, except `note`, `square`, `cross`
-/// and the three for volume.
+/// Outline icons on a 24 x 24 grid. Paths come from design/source, except `note`, `square`, `cross`,
+/// the three for volume and the four for gaming.
 const _paths = {
   'code': 'M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16',
   'terminal': 'M5 4h14a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM7 9l3 3-3 3M13 15h4',
@@ -33,6 +33,10 @@ const _paths = {
   'back': 'M15 5l-7 7 7 7',
   'forward': 'M9 5l7 7-7 7',
   'settings': 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5M9 14.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5',
+  'gamepad': 'M7 7h10a5 5 0 0 1 5 5v2.5a3 3 0 0 1-5.4 1.8L15.5 15h-7l-1.1 1.3A3 3 0 0 1 2 14.5V12a5 5 0 0 1 5-5zM7.5 9.5v3M6 11h3M15.5 11h.01M18 12.5h.01',
+  'clip': 'M4 12a8 8 0 1 0 2.5-5.8M4 2v5h5M12 8v4l3 2',
+  'bag': 'M5 8h14l1 11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM8.5 11V7a3.5 3.5 0 0 1 7 0v4',
+  'chart': 'M4 4v14a2 2 0 0 0 2 2h14M8 15l3.5-4 3 2.5L20 7',
   'star': 'M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3.1 1.2-6.2L3 9.6l6.3-.8z',
   'tick': 'M5 12.5l4.5 4.5L19 7.5',
   'cross': 'M6 6l12 12M18 6L6 18',
@@ -54,6 +58,8 @@ const _fills = {
   'camera': .25,
   'share': .18,
   'chat': .25,
+  'gamepad': .25,
+  'bag': .25,
 };
 
 class DeckIcon extends StatelessWidget {

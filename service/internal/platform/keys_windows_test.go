@@ -17,6 +17,9 @@ func TestEveryKeyHasACode(t *testing.T) {
 		}
 	}
 	for m := range MediaKeys {
+		if m == "micmute" {
+			continue // not a key, see runner
+		}
 		if mediaCodes[m] == 0 {
 			t.Errorf("no code for media key %q", m)
 		}

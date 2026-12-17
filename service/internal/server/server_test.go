@@ -277,10 +277,18 @@ func TestTilesAndActivity(t *testing.T) {
 		c.send(`{"v":1,"type":` + m + `}`)
 	}
 	c.send(`{"v":1,"type":"press","id":"gone"}`) // answered last, so everything before it is done
+	trouble := ""
 	for {
-		if o, _ := c.next(); o.Type == "result" {
+		o, _ := c.next()
+		if o.Type == "trouble" {
+			trouble = o.Line
+		}
+		if o.Type == "result" {
 			break
 		}
+	}
+	if trouble != "no microphone" {
+		t.Error("the phone was not told why the microphone failed:", trouble)
 	}
 	mu.Lock()
 	defer mu.Unlock()

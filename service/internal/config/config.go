@@ -30,7 +30,7 @@ type Action struct {
 	URL    string   `json:"url,omitempty"`    // a web address
 	Hotkey string   `json:"hotkey,omitempty"` // such as "mod+shift+s". mod is Cmd on a Mac, Ctrl elsewhere
 	Run    []string `json:"run,omitempty"`    // a program and its arguments, never a shell string
-	Media  string   `json:"media,omitempty"`  // playpause, next, previous, volumeup, volumedown, mute
+	Media  string   `json:"media,omitempty"`  // playpause, next, previous, volumeup, volumedown, mute, micmute
 	Dir    string   `json:"dir,omitempty"`    // folder for Open or Run. "~" is the home folder
 }
 
@@ -203,15 +203,8 @@ func (c *Config) check() error {
 // Reorder changes the order of the buttons this system shows on one page, and nothing else.
 // ids must be exactly those buttons. Buttons meant for other systems keep their places.
 func Reorder(dir string, page int, ids []string) error {
-	b, err := os.ReadFile(path(dir))
+	c, _, err := read(dir)
 	if err != nil {
-		return err
-	}
-	if _, err := Load(dir); err != nil {
-		return err
-	}
-	var c Config // read again, because Load fills in the name
-	if err := json.Unmarshal(bytes.TrimPrefix(b, []byte("\xef\xbb\xbf")), &c); err != nil {
 		return err
 	}
 	if page < 0 || page >= len(c.Pages) {
@@ -239,6 +232,26 @@ func Reorder(dir string, page int, ids []string) error {
 		delete(shown, b.ID) // so an id sent twice is refused
 		buttons[i] = b
 		next++
+	}
+	return save(dir, c)
+}
+
+// read returns the file as it is, without the name that Load fills in, and its exact contents.
+func read(dir string) (c Config, was []byte, err error) {
+	if was, err = os.ReadFile(path(dir)); err != nil {
+		return c, nil, err
+	}
+	if _, err = Load(dir); err != nil {
+		return c, nil, err
+	}
+	err = json.Unmarshal(bytes.TrimPrefix(was, []byte("\xef\xbb\xbf")), &c)
+	return c, was, err
+}
+
+// save checks the config and replaces the file in one step.
+func save(dir string, c Config) error {
+	if err := c.check(); err != nil {
+		return err
 	}
 	var out bytes.Buffer
 	enc := json.NewEncoder(&out)

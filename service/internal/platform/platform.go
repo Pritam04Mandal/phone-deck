@@ -30,7 +30,7 @@ var (
 		"up", "down", "left", "right", "home", "end", "pageup", "pagedown",
 		"minus", "equal", "comma", "period", "slash", "backtick", "printscreen",
 	)
-	MediaKeys = set("playpause", "next", "previous", "volumeup", "volumedown", "mute")
+	MediaKeys = set("playpause", "next", "previous", "volumeup", "volumedown", "mute", "micmute")
 )
 
 func set(names ...string) map[string]bool {

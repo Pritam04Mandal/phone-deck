@@ -485,6 +485,7 @@ class _DeckViewState extends State<DeckView>
     final (text, bad) = switch (null) {
       _ when !c.online => ('Connecting', false),
       _ when _note != null => (_note!, false),
+      _ when c.trouble != null => (c.trouble!, true),
       _ when c.notice != null => (c.notice!, true),
       _ when waiting => ('Tap again to run', true),
       _ when running != null => ('$running…', false),

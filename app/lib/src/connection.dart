@@ -66,6 +66,8 @@ class DeckConnection extends ChangeNotifier {
   bool? _mic, _playing;
   Timer? _settle, _volumeSoon;
   bool _wantsLive = true;
+  String? trouble; // why a tile did not work, for a moment
+  Timer? _troubleEnds;
 
   /// What the tiles show, or null before the computer said anything.
   Live? get live =>
@@ -336,6 +338,15 @@ class DeckConnection extends ChangeNotifier {
           computer = c.named(deck!.name);
           await _vault.save(computer!);
         }
+      case 'trouble':
+        Buzz.failed();
+        _forget(); // show what is really the case
+        trouble = m['line'];
+        _troubleEnds?.cancel();
+        _troubleEnds = Timer(const Duration(seconds: 4), () {
+          trouble = null;
+          notifyListeners();
+        });
       case 'status':
         _told = Live.from(m['live'] ?? const {});
       case 'result':
@@ -425,6 +436,7 @@ class DeckConnection extends ChangeNotifier {
   void dispose() {
     _stop();
     _patience?.cancel();
+    _troubleEnds?.cancel();
     super.dispose();
   }
 }

@@ -1,0 +1,24 @@
+[
+  {
+    "name": "Gaming",
+    "buttons": [
+      { "id": "mic", "label": "Mute mic", "icon": "mic", "color": "pink", "action": { "media": "micmute" } },
+      { "id": "clip", "label": "Save clip", "icon": "clip", "color": "orange", "windows": { "hotkey": "win+alt+g" } },
+      { "id": "record", "label": "Record", "icon": "record", "color": "dark", "windows": { "hotkey": "win+alt+r" } },
+      { "id": "shot", "label": "Screenshot", "icon": "screenshot", "color": "cyan", "windows": { "hotkey": "win+alt+printscreen" } },
+      { "id": "gamebar", "label": "Game Bar", "icon": "gamepad", "color": "green", "windows": { "hotkey": "win+g" } },
+      { "id": "sound", "label": "Mute sound", "icon": "mute", "color": "blue", "action": { "media": "mute" } }
+    ]
+  },
+  {
+    "name": "Games",
+    "buttons": [
+      { "id": "steam", "label": "Steam", "icon": "gamepad", "color": "blue", "windows": { "open": ["steam://open/main"] } },
+      { "id": "epic", "label": "Epic Games", "icon": "bag", "color": "dark", "windows": { "open": ["com.epicgames.launcher://apps"] } },
+      { "id": "xbox", "label": "Xbox", "icon": "gamepad", "color": "green", "windows": { "open": ["xbox://"] } },
+      { "id": "discord", "label": "Discord", "icon": "chat", "color": "pink", "windows": { "open": ["discord://"] } },
+      { "id": "tasks", "label": "Tasks", "icon": "chart", "color": "orange", "windows": { "open": ["taskmgr.exe"] } },
+      { "id": "soundset", "label": "Sound setup", "icon": "settings", "color": "cyan", "windows": { "open": ["ms-settings:sound"] } }
+    ]
+  }
+]

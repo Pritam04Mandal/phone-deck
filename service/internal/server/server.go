@@ -187,15 +187,15 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				go sendLive(ctx, c, news)
 			}
 		case "volume":
-			s.tile(c, "", func() error { return s.Tiles.SetVolume(min(max(m.Level, 0), 100)) })
+			s.tile(ctx, c, "", func() error { return s.Tiles.SetVolume(min(max(m.Level, 0), 100)) })
 		case "mic":
 			name := "Mic on"
 			if m.Muted {
 				name = "Mic muted"
 			}
-			s.tile(c, name, func() error { return s.Tiles.SetMic(m.Muted) })
+			s.tile(ctx, c, name, func() error { return s.Tiles.SetMic(m.Muted) })
 		case "media":
-			s.tile(c, "Play or pause", s.Tiles.TogglePlay)
+			s.tile(ctx, c, "Play or pause", s.Tiles.TogglePlay)
 		}
 	}
 }
@@ -327,10 +327,13 @@ func sendLive(ctx context.Context, c *conn, news <-chan live.Status) {
 
 // tile does what a live tile asks, then reads the real state again, so the phone never shows a guess.
 // Moving the volume has no name and is not written down, because one drag is many small steps.
-func (s *Server) tile(c *conn, name string, do func() error) {
+func (s *Server) tile(ctx context.Context, c *conn, name string, do func() error) {
 	began := time.Now()
 	err := do()
 	s.Live.Refresh()
+	if err != nil {
+		send(ctx, c, out{Type: "trouble", Line: err.Error()})
+	}
 	if name == "" {
 		return
 	}

@@ -35,6 +35,7 @@ const usage = `Phone Deck
   phonedeck phones          list paired phones
   phonedeck remove <phone>  remove a phone by name or id
   phonedeck activity [n]    show the last n presses, or 20
+  phonedeck template <name> add ready-made pages, such as gaming
   phonedeck reset-buttons   go back to the starter buttons, keeping a copy of yours
 
 Options go before the command:
@@ -100,6 +101,20 @@ func start(dir string, port int, adb, device string) error {
 			}
 		}
 		return showActivity(dir, n, show)
+	case "template":
+		if flag.NArg() != 2 {
+			return errors.New("say which one: " + strings.Join(config.Templates(), ", "))
+		}
+		if err := config.EnsureExists(dir); err != nil {
+			return err
+		}
+		added, kept, err := config.AddTemplate(dir, flag.Arg(1))
+		if err != nil {
+			return err
+		}
+		show("Added: " + strings.Join(added, ", ") + ". The phone shows them within a few seconds.")
+		show("Your buttons from before are in " + kept)
+		return nil
 	case "reset-buttons":
 		kept, err := config.Reset(dir)
 		if err != nil {

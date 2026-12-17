@@ -23,6 +23,10 @@ Leave that window open. In a second window:
 Settings are in `%APPDATA%\phonedeck`. Edit `config.json` there to change buttons. The phone shows the change
 within a few seconds.
 
+`.\build\phonedeck.exe template gaming` adds two pages for gaming after your own: **Gaming** (mute microphone, save
+clip, record, screenshot, Game Bar, mute sound) and **Games** (Steam, Epic Games, Xbox, Discord and more). Saving a
+clip only works if background recording is on in Windows Settings > Gaming > Captures.
+
 `.\build\phonedeck.exe reset-buttons` goes back to the starter buttons and keeps a dated copy of yours.
 
 To move a button, hold it on the phone and drag. The new order is saved in `config.json`.
@@ -35,7 +39,8 @@ CPU, memory, containers, volume, microphone and the current song. The computer o
 them. Turn them off with "Show live tiles" in the phone's Settings.
 
 - Containers come from Podman or Docker. The tile says "Not available" when neither is running. Nothing is started.
-- The microphone tile mutes the Windows default microphone, for every app.
+- The microphone tile mutes every microphone, because an app can use one that is not the Windows default. Turning
+  it on again leaves alone any that were muted before.
 - The song comes from the Windows media controls, so any app that shows up there works.
 
 ## Activity
@@ -58,7 +63,7 @@ A page holds up to six buttons. Each button has one action:
 | Open a website | `"url": "https://example.com"` |
 | Press a hotkey | `"hotkey": "ctrl+shift+s"` |
 | Run a command | `"run": ["git", "pull"], "dir": "C:\\code\\my-project"` |
-| Media | `"media": "playpause"`, or `next`, `previous`, `volumeup`, `volumedown`, `mute` |
+| Media | `"media": "playpause"`, or `next`, `previous`, `volumeup`, `volumedown`, `mute`, `micmute` |
 
 ```json
 {

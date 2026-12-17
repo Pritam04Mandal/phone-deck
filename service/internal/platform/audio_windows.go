@@ -1,7 +1,9 @@
 package platform
 
 import (
+	"errors"
 	"math"
+	"syscall"
 	"unsafe"
 )
 
@@ -22,7 +24,6 @@ const (
 	speakers  = 0 // data flow
 	recording = 1
 	everyday  = 0 // role: most apps
-	calls     = 2 // role: call apps
 
 	// IAudioEndpointVolume
 	setLevel = 7
@@ -34,17 +35,31 @@ const (
 // endpoint runs f with the volume control of the default device. The default can change at any time, so it is
 // looked up again each time.
 func endpoint(flow, role uintptr, f func(*object) error) error {
-	var devices, device, control *object
-	r, _, _ := coCreateInstance.Call(uintptr(unsafe.Pointer(classDeviceEnumerator)), 0, inProcess,
-		uintptr(unsafe.Pointer(idDeviceEnumerator)), uintptr(unsafe.Pointer(&devices)))
-	if int32(r) < 0 {
-		return hresult(r)
+	devices, err := audioDevices()
+	if err != nil {
+		return err
 	}
 	defer devices.release()
+	var device *object
 	if err := devices.call(4, flow, role, uintptr(unsafe.Pointer(&device))); err != nil {
 		return err
 	}
 	defer device.release()
+	return withControl(device, f)
+}
+
+func audioDevices() (*object, error) {
+	var devices *object
+	r, _, _ := coCreateInstance.Call(uintptr(unsafe.Pointer(classDeviceEnumerator)), 0, inProcess,
+		uintptr(unsafe.Pointer(idDeviceEnumerator)), uintptr(unsafe.Pointer(&devices)))
+	if int32(r) < 0 {
+		return nil, hresult(r)
+	}
+	return devices, nil
+}
+
+func withControl(device *object, f func(*object) error) error {
+	var control *object
 	if err := device.call(3, uintptr(unsafe.Pointer(idEndpointVolume)), inProcess, 0, uintptr(unsafe.Pointer(&control))); err != nil {
 		return err
 	}
@@ -96,37 +111,144 @@ func SetVolume(level int) error {
 	})
 }
 
-// Mic says whether the microphone is muted. Windows can use a different one for calls, so it only counts as
-// muted when both are.
+// Apps can use any microphone, not only the default one, so the microphone is muted only when all of them are.
+
+// mutedHere holds the microphones SetMic muted. Only used on the audio thread.
+var mutedHere = map[string]bool{}
+
+var (
+	errNoMic   = errors.New("No microphone was found")
+	errMicLive = errors.New("A microphone could not be muted")
+	coTaskFree = ole32.NewProc("CoTaskMemFree")
+)
+
+// microphones runs f for every microphone that is plugged in and switched on.
+func microphones(f func(id string, c *object) error) error {
+	devices, err := audioDevices()
+	if err != nil {
+		return err
+	}
+	defer devices.release()
+	const active = 1
+	var list *object
+	if err := devices.call(3, recording, active, uintptr(unsafe.Pointer(&list))); err != nil {
+		return err
+	}
+	defer list.release()
+	var n uint32
+	if err := list.call(3, uintptr(unsafe.Pointer(&n))); err != nil {
+		return err
+	}
+	if n == 0 {
+		return errNoMic
+	}
+	var all error
+	for i := range uintptr(n) {
+		all = errors.Join(all, func() error {
+			var device *object
+			if err := list.call(4, i, uintptr(unsafe.Pointer(&device))); err != nil {
+				return err
+			}
+			defer device.release()
+			id, err := deviceID(device)
+			if err != nil {
+				return err
+			}
+			return withControl(device, func(c *object) error { return f(id, c) })
+		}())
+	}
+	return all
+}
+
+func deviceID(device *object) (string, error) {
+	var p *uint16
+	if err := device.call(5, uintptr(unsafe.Pointer(&p))); err != nil {
+		return "", err
+	}
+	defer coTaskFree.Call(uintptr(unsafe.Pointer(p)))
+	n := 0
+	for *(*uint16)(unsafe.Add(unsafe.Pointer(p), n*2)) != 0 {
+		n++
+	}
+	return syscall.UTF16ToString(unsafe.Slice(p, n)), nil
+}
+
+func isMuted(c *object) (bool, error) {
+	var m int32
+	err := c.call(getMute, uintptr(unsafe.Pointer(&m)))
+	return m != 0, err
+}
+
+func allMuted() (bool, error) {
+	all := true
+	err := microphones(func(_ string, c *object) error {
+		m, err := isMuted(c)
+		all = all && m
+		return err
+	})
+	return all, err
+}
+
 func Mic() (muted bool, err error) {
-	got := make(chan bool, 2)
+	got := make(chan bool, 1)
 	err = audio.do(func() error {
-		return microphones(func(c *object) error {
-			var m int32
-			err := c.call(getMute, uintptr(unsafe.Pointer(&m)))
-			got <- m != 0
-			return err
-		})
+		m, err := allMuted()
+		got <- m
+		return err
 	})
 	if err != nil {
 		return false, err
 	}
-	return <-got && <-got, nil
+	return <-got, nil
 }
 
+// SetMic mutes every microphone. Turning them on again leaves alone the ones that were already muted before.
 func SetMic(muted bool) error {
-	var m uintptr
-	if muted {
-		m = 1
-	}
 	return audio.do(func() error {
-		return microphones(func(c *object) error { return c.call(setMute, m, 0) })
+		if muted {
+			err := microphones(func(id string, c *object) error {
+				if m, err := isMuted(c); err != nil || m {
+					return err
+				}
+				mutedHere[id] = true
+				return c.call(setMute, 1, 0)
+			})
+			if errors.Is(err, errNoMic) {
+				return err
+			}
+			// What Windows says now counts, not whether the calls seemed to work.
+			if all, again := allMuted(); err != nil || again != nil || !all {
+				return errMicLive
+			}
+			return nil
+		}
+		var standard string
+		endpointID(&standard)
+		known := len(mutedHere) > 0 // false after a restart of the service, or when Windows muted them itself
+		err := microphones(func(id string, c *object) error {
+			if known && !mutedHere[id] && id != standard {
+				return nil
+			}
+			return c.call(setMute, 0, 0)
+		})
+		if err == nil {
+			clear(mutedHere)
+		}
+		return err
 	})
 }
 
-func microphones(f func(*object) error) error {
-	if err := endpoint(recording, everyday, f); err != nil {
-		return err
+// endpointID finds the default microphone.
+func endpointID(id *string) {
+	devices, err := audioDevices()
+	if err != nil {
+		return
 	}
-	return endpoint(recording, calls, f)
+	defer devices.release()
+	var device *object
+	if devices.call(4, recording, everyday, uintptr(unsafe.Pointer(&device))) != nil {
+		return
+	}
+	defer device.release()
+	*id, _ = deviceID(device)
 }
