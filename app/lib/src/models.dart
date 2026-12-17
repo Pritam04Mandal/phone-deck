@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:deck_ui/deck_ui.dart';
+
 /// What the computer sends over USB to start pairing.
 class PairingLink {
   const PairingLink({
@@ -103,6 +105,12 @@ class Deck {
     return null;
   }
 
+  /// The same deck with one page in another order.
+  Deck reordered(int page, List<String> ids) => Deck(name, os, [
+    for (final (i, p) in pages.indexed)
+      if (i == page) DeckPage(p.name, [for (final id in ids) find(id)!]) else p,
+  ]);
+
   static Deck from(Map<String, dynamic> m) =>
       Deck(m['name'] ?? '', m['os'] ?? '', [
         for (final p in m['pages'] ?? const [])
@@ -144,12 +152,4 @@ class DeckPage {
   const DeckPage(this.name, this.buttons);
   final String name;
   final List<DeckButton> buttons;
-}
-
-class DeckButton {
-  const DeckButton(this.id, this.label, this.icon, this.color);
-  final String id;
-  final String label;
-  final String icon;
-  final String color;
 }

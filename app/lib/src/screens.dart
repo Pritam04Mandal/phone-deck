@@ -5,24 +5,36 @@ import 'connection.dart';
 import 'deck_view.dart';
 import 'phone.dart';
 import 'result_view.dart';
+import 'settings.dart';
+import 'settings_view.dart';
 
 /// Picks the screen that fits the connection.
 class Home extends StatelessWidget {
-  const Home(this.c, {super.key});
+  const Home(this.c, this.s, {super.key});
   final DeckConnection c;
+  final Settings s;
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: Lit.background,
+    color: DeckTheme.of(context).background,
     child: SafeArea(
       child: ListenableBuilder(
-        listenable: c,
+        listenable: Listenable.merge([c, s]),
         builder: (context, _) {
           if (!c.loaded) return const SizedBox.shrink();
           if (c.offer != null) return _Offer(c);
+          switch (s.panel) {
+            case Panel.settings:
+              return SettingsView(s);
+            case Panel.theme:
+              return ThemeView(s);
+            case Panel.licences:
+              return LicencesView(s);
+            case null:
+          }
           if (c.computer == null) return _Setup(c);
           if (c.online && c.results[c.shown] != null) return ResultView(c);
-          if (c.online) return DeckView(c);
+          if (c.online || c.waiting) return DeckView(c, s);
           return _Offline(c);
         },
       ),
@@ -49,60 +61,99 @@ class _Page extends StatelessWidget {
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: _spaced(children, 14),
+              children: _spaced(children, 16),
             ),
           ),
         ),
-        const SizedBox(height: 14),
-        ..._spaced(bottom, 10),
+        const SizedBox(height: 16),
+        ..._spaced(bottom, 16),
       ],
     ),
   );
 }
 
-class _Setup extends StatelessWidget {
+/// design/screens 03-usb-setup. The steps tick themselves off as the phone's settings change.
+class _Setup extends StatefulWidget {
   const _Setup(this.c);
   final DeckConnection c;
 
   @override
-  Widget build(BuildContext context) => _Page(
-    bottom: [
-      c.notice == null
-          ? const StatusRow('Waiting for your computer')
-          : StatusRow(c.notice!, icon: 'cross', color: Lit.bad),
-      const WideButton(
-        'Open phone settings',
-        onPress: AndroidBridge.openDeveloperSettings,
-      ),
-    ],
-    children: [
-      Text('Set up USB', style: Lit.style(26, weight: 700, height: 1.1)),
-      Text(
-        'You only do this once on this phone.',
-        style: Lit.style(16, color: Lit.muted, height: 1.45),
-      ),
-      const StepCard(
-        1,
-        'Turn on Developer options',
-        'Settings, About phone, then tap Build number 7 times.',
-      ),
-      const StepCard(
-        2,
-        'Turn on USB debugging',
-        'Settings, Developer options, USB debugging.',
-      ),
-      const StepCard(
-        3,
-        'Plug in the cable',
-        'Tap Allow when the phone asks about your computer.',
-      ),
-      const StepCard(
-        4,
-        'Pair from the computer',
-        'Start Phone Deck there, then run: phonedeck pair',
-      ),
-    ],
-  );
+  State<_Setup> createState() => _SetupState();
+}
+
+class _SetupState extends State<_Setup> {
+  late final AppLifecycleListener _life;
+  var _done = const UsbSteps();
+
+  @override
+  void initState() {
+    super.initState();
+    _life = AppLifecycleListener(onResume: _look);
+    _look();
+  }
+
+  Future<void> _look() async {
+    final done = await AndroidBridge.usbSteps();
+    if (mounted) setState(() => _done = done);
+  }
+
+  @override
+  void dispose() {
+    _life.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = DeckTheme.of(context);
+    final notice = widget.c.notice;
+    final done = [_done.developer, _done.debugging, _done.cable, false];
+    final next = done.indexOf(false);
+    StepCard step(int i, String title, String text) =>
+        StepCard(i + 1, title, text, done: done[i], next: i == next);
+    return _Page(
+      bottom: [
+        notice == null
+            ? StatusRow('Waiting for your computer', paint: t.waiting)
+            : StatusRow(notice, icon: 'cross', paint: t.alarm),
+        const WideButton(
+          'Open phone settings',
+          onPress: AndroidBridge.openDeveloperSettings,
+        ),
+      ],
+      children: [
+        const TitleRow('Set up USB'),
+        Text(
+          'You only do this once on this phone.',
+          style: t.style(16, color: t.muted, height: 1.45),
+        ),
+        Column(
+          children: _Page._spaced([
+            step(
+              0,
+              'Turn on Developer options',
+              'Settings, About phone, then tap Build number 7 times.',
+            ),
+            step(
+              1,
+              'Turn on USB debugging',
+              'Settings, Developer options, USB debugging.',
+            ),
+            step(
+              2,
+              'Plug in the cable',
+              'Tap Allow when the phone asks about your computer.',
+            ),
+            step(
+              3,
+              'Pair from the computer',
+              'Start Phone Deck there, then run: phonedeck pair',
+            ),
+          ], 10),
+        ),
+      ],
+    );
+  }
 }
 
 class _Offer extends StatelessWidget {
@@ -111,6 +162,7 @@ class _Offer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = DeckTheme.of(context);
     final old = c.computer;
     return _Page(
       bottom: [
@@ -122,25 +174,26 @@ class _Offer extends StatelessWidget {
           WideButton('Not now', main: false, onPress: c.declineOffer),
       ],
       children: [
-        const _Picture('computer', Lit.text),
+        Picture('computer', paint: t.picture),
         Text(
           'Pair with ${c.offer!.name}?',
-          style: Lit.style(34, weight: 700, height: 1.05),
+          style: t.style(34, weight: 700, height: 1.05),
         ),
         Text(
           'Only tap Pair if you just ran pair on that computer.',
-          style: Lit.style(16, color: Lit.muted, height: 1.45),
+          style: t.style(16, color: t.muted, height: 1.45),
         ),
         if (old != null && old.fingerprint != c.offer!.fingerprint)
           Text(
             'This replaces ${old.name}.',
-            style: Lit.style(16, color: Lit.bad, height: 1.45),
+            style: t.style(16, color: t.bad, height: 1.45),
           ),
       ],
     );
   }
 }
 
+/// design/screens 07-computer-offline.
 class _Offline extends StatelessWidget {
   const _Offline(this.c);
   final DeckConnection c;
@@ -153,63 +206,48 @@ class _Offline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = DeckTheme.of(context);
     if (!c.tried && c.notice == null) {
       return Center(
         child: Text(
           'Connecting to ${c.computer!.name}',
-          style: Lit.style(17, color: Lit.muted),
+          style: t.style(17, color: t.muted),
         ),
       );
     }
     return _Page(
       bottom: [WideButton('Try again', onPress: c.retryNow)],
       children: [
-        const _Picture('offline', Lit.bad),
+        Picture('offline', paint: t.alarm),
         Text(
           '${c.computer!.name} is offline',
-          style: Lit.style(34, weight: 700, height: 1.05),
+          style: t.style(34, weight: 700, height: 1.05),
         ),
         Text(
           c.notice ?? 'Your buttons come back as soon as it does.',
-          style: Lit.style(16, color: Lit.muted, height: 1.45),
+          style: t.style(16, color: t.muted, height: 1.45),
         ),
-        Text('Check that', style: Lit.style(17, weight: 600)),
-        for (final s in _checks)
-          Row(
-            children: [
-              Container(
-                width: 8,
-                height: 8,
-                decoration: const BoxDecoration(
-                  color: Lit.muted,
-                  shape: BoxShape.circle,
-                ),
+        Text('Check that', style: t.style(17, weight: 600)),
+        Column(
+          children: _Page._spaced([
+            for (final s in _checks)
+              Row(
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: t.muted,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(s, style: t.style(16, height: 1.4))),
+                ],
               ),
-              const SizedBox(width: 10),
-              Expanded(child: Text(s, style: Lit.style(16, height: 1.4))),
-            ],
-          ),
+          ], 10),
+        ),
       ],
     );
   }
-}
-
-class _Picture extends StatelessWidget {
-  const _Picture(this.icon, this.color);
-  final String icon;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    height: MediaQuery.sizeOf(context).height < 600 ? 120 : 250,
-    alignment: Alignment.center,
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: Lit.surface,
-      borderRadius: BorderRadius.circular(Lit.radius),
-    ),
-    child: FittedBox(
-      child: DeckIcon(icon, size: 136, color: color, stroke: 1.5),
-    ),
-  );
 }

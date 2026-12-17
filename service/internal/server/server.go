@@ -38,6 +38,9 @@ type in struct {
 	Code      string `json:"code"`
 	ID        string `json:"id"`
 	Confirmed bool   `json:"confirmed"`
+	// reorder: the button ids of one page, in their new order
+	Page int      `json:"page"`
+	IDs  []string `json:"ids"`
 }
 
 type out struct {
@@ -80,8 +83,9 @@ type Server struct {
 	Codes  *pairing.Codes
 	Do     func(config.Action) (runner.Result, error)
 
-	mu   sync.Mutex
-	live map[*conn]bool
+	mu     sync.Mutex
+	live   map[*conn]bool
+	saving sync.Mutex // one phone changes the order at a time
 }
 
 type conn struct {
@@ -148,8 +152,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return
 		}
-		if m.Type == "press" {
+		switch m.Type {
+		case "press":
 			s.press(ctx, c, m)
+		case "reorder":
+			s.reorder(ctx, c, m)
 		}
 	}
 }
@@ -252,6 +259,19 @@ func (s *Server) followConfig(ctx context.Context, c *conn, seen time.Time) {
 			s.sendDeck(ctx, c)
 		}
 	}
+}
+
+// reorder is the only change a phone can make to config.json.
+func (s *Server) reorder(ctx context.Context, c *conn, m in) {
+	s.saving.Lock()
+	err := config.Reorder(s.Dir, m.Page, m.IDs)
+	s.saving.Unlock()
+	if err != nil {
+		log.Printf("%s could not move a button: %v", c.phone.Name, err)
+		s.sendDeck(ctx, c) // puts the phone back to what is saved
+		return
+	}
+	log.Printf("%s moved a button", c.phone.Name)
 }
 
 func (s *Server) press(ctx context.Context, c *conn, m in) {

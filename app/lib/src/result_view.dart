@@ -11,6 +11,7 @@ class ResultView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = DeckTheme.of(context);
     final r = c.results[c.shown]!;
     final state = c.keyState(r.button.id);
     final again = switch (state) {
@@ -20,7 +21,12 @@ class ResultView extends StatelessWidget {
     };
     final run = WideButton(
       again,
-      onPress: state == KeyState.running ? null : () => c.press(r.button.id),
+      onPress: state == KeyState.running
+          ? null
+          : () {
+              Buzz.press();
+              c.press(r.button.id);
+            },
     );
     final back = WideButton(
       'Back to buttons',
@@ -30,11 +36,11 @@ class ResultView extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final top = [
-          _title(r),
+          TitleRow(r.button.label, onBack: c.closeResult),
           const SizedBox(height: 16),
-          _summary(r, state),
+          _summary(t, r, state == KeyState.running),
           const SizedBox(height: 20),
-          Text('What the computer said', style: Lit.style(17, weight: 600)),
+          Text('What the computer said', style: t.style(17, weight: 600)),
           const SizedBox(height: 16),
         ];
         // Sideways, or with very large text, everything scrolls together.
@@ -71,66 +77,32 @@ class ResultView extends StatelessWidget {
     );
   }
 
-  Widget _title(PressResult r) => Row(
-    children: [
-      Semantics(
-        button: true,
-        label: 'Back',
-        child: GestureDetector(
-          onTap: c.closeResult,
-          child: Container(
-            width: 48,
-            height: 48,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: Lit.surface,
-              shape: BoxShape.circle,
-            ),
-            child: const DeckIcon('back', color: Lit.text),
-          ),
-        ),
-      ),
-      const SizedBox(width: 12),
-      Expanded(
-        child: Text(
-          r.button.label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Lit.style(26, weight: 700, height: 1.1),
-        ),
-      ),
-    ],
-  );
-
-  Widget _summary(PressResult r, KeyState state) {
-    final color = Lit.color(r.button.color);
-    final running = state == KeyState.running;
-    return Container(
+  Widget _summary(DeckTheme t, PressResult r, bool running) {
+    final look = t.key(r.button.color);
+    // Lit keys shows the key itself. Colour blocks colours the whole tile by the outcome.
+    final paint = t.lit
+        ? Paint2(t.surface, t.text)
+        : running
+        ? t.waiting
+        : r.ok
+        ? t.worked
+        : t.alarm;
+    return Tile(
+      color: paint.fill,
       padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: Lit.surface,
-        borderRadius: BorderRadius.circular(Lit.radius),
-      ),
       child: Row(
         children: [
-          Container(
-            width: 64,
-            height: 64,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: color.fill,
-              borderRadius: BorderRadius.circular(19),
-              boxShadow: [
-                if (color.glows)
-                  BoxShadow(
-                    color: color.fill.withValues(alpha: .4),
-                    blurRadius: 18,
-                    offset: const Offset(0, 4),
-                  ),
-              ],
-            ),
-            child: DeckIcon(r.button.icon, size: 35, color: color.ink),
-          ),
+          if (t.lit)
+            IconTile(
+              r.button.icon,
+              paint: Paint2(look.fill, look.ink),
+              size: 64,
+              radius: 19,
+              iconSize: 35,
+              glows: look.glow != null,
+            )
+          else
+            DeckIcon(r.button.icon, size: 60, color: paint.ink, stroke: 2),
           const SizedBox(width: 16),
           Expanded(
             child: Semantics(
@@ -140,14 +112,19 @@ class ResultView extends StatelessWidget {
                 children: [
                   Text(
                     running ? 'Running' : (r.ok ? 'Worked' : 'Failed'),
-                    style: Lit.style(28, weight: 700, height: 1.1),
+                    style: t.style(
+                      28,
+                      weight: 700,
+                      height: 1.1,
+                      color: paint.ink,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     running
                         ? 'On ${c.deck!.name}'
                         : 'On ${c.deck!.name}, ${r.after}',
-                    style: Lit.style(15),
+                    style: t.style(15, color: paint.ink),
                   ),
                 ],
               ),
@@ -171,6 +148,7 @@ class _Output extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = DeckTheme.of(context);
     final lines = (r.output.isEmpty ? r.line : r.output).split('\n');
     final text = Text.rich(
       TextSpan(
@@ -199,8 +177,8 @@ class _Output extends StatelessWidget {
       width: double.infinity,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: const Color(0xFF15181D),
-        borderRadius: BorderRadius.circular(Lit.radius),
+        color: t.output,
+        borderRadius: BorderRadius.circular(t.radius),
       ),
       child: scrolls
           ? SingleChildScrollView(

@@ -10,8 +10,9 @@ import 'package:phone_deck/src/connection.dart';
 import 'package:phone_deck/src/models.dart';
 import 'package:phone_deck/src/phone.dart';
 import 'package:phone_deck/src/pinned_socket.dart';
-import 'package:phone_deck/src/screens.dart';
+import 'package:phone_deck/src/settings.dart';
 
+import 'helpers.dart';
 import 'test_certificate.dart';
 
 final good = sha256
@@ -204,28 +205,19 @@ void main() {
       (const Size(390, 844), 2.0),
       (const Size(844, 390), 1.0),
     ]) {
-      t.view.physicalSize = size;
-      t.view.devicePixelRatio = 1;
-      Future<void> show() => t.pumpWidget(
-        MediaQuery(
-          data: MediaQueryData(
-            size: size,
-            textScaler: TextScaler.linear(scale),
-          ),
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: Home(c, key: UniqueKey()),
-          ),
-        ),
-      );
+      Future<void> again() async {
+        await t.pumpWidget(const SizedBox());
+        await show(t, c, Settings(), size: size, text: scale);
+      }
+
       c
         ..computer = null
         ..offer = null
         ..online = false;
-      await show();
+      await again();
       expect(find.text('Set up USB'), findsOneWidget);
       c.offer = PairingLink.parse(link(1, good));
-      await show();
+      await again();
       expect(find.text('Pair with My PC?'), findsOneWidget);
       c
         ..offer = null
@@ -237,7 +229,7 @@ void main() {
           key: '',
           name: 'DESKTOP',
         );
-      await show();
+      await again();
       expect(find.text('DESKTOP is offline'), findsOneWidget);
       c
         ..online = true
@@ -245,9 +237,8 @@ void main() {
           DeckPage('Dev', [DeckButton('a', 'Notepad', 'note', 'blue')]),
           DeckPage('Media', []),
         ]);
-      await show();
+      await again();
       expect(find.text('Notepad'), findsOneWidget);
     }
-    t.view.reset();
   });
 }

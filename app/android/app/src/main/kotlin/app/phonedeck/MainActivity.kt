@@ -1,8 +1,11 @@
 package app.phonedeck
 
 import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
 import android.os.Bundle
 import android.provider.Settings
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -29,6 +32,17 @@ class MainActivity : FlutterActivity() {
                         openDeveloperSettings()
                         result.success(null)
                     }
+                    "settings" -> result.success(choices().all)
+                    "save" -> {
+                        save(call.argument("name")!!, call.argument("value")!!)
+                        result.success(null)
+                    }
+                    "keepAwake" -> {
+                        val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                        if (call.arguments == true) window.addFlags(flag) else window.clearFlags(flag)
+                        result.success(null)
+                    }
+                    "usbSteps" -> result.success(usbSteps())
                     else -> result.notImplemented()
                 }
             }
@@ -51,6 +65,23 @@ class MainActivity : FlutterActivity() {
         if (seen.getString("last", null) == link) return null
         seen.edit().putString("last", link).apply()
         return link
+    }
+
+    private fun choices() = getSharedPreferences("settings", MODE_PRIVATE)
+
+    private fun save(name: String, value: Any) = choices().edit().apply {
+        if (value is Boolean) putBoolean(name, value) else putString(name, value.toString())
+    }.apply()
+
+    private fun usbSteps(): Map<String, Boolean> {
+        fun on(name: String) = Settings.Global.getInt(contentResolver, name, 0) == 1
+        val power = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val plugged = power?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)
+        return mapOf(
+            "developer" to on(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED),
+            "debugging" to on(Settings.Global.ADB_ENABLED),
+            "cable" to (plugged == BatteryManager.BATTERY_PLUGGED_USB),
+        )
     }
 
     private fun openDeveloperSettings() {

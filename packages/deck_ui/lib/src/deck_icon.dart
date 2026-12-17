@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:path_parsing/path_parsing.dart';
 
 /// Outline icons on a 24 x 24 grid. Paths come from design/source, except `note`, `square`, `cross`
 /// and the three for volume.
@@ -31,6 +31,9 @@ const _paths = {
   'volumedown': 'M3 9v6h4l5 4V5L7 9zM15.5 9.5a4 4 0 0 1 0 5',
   'mute': 'M3 9v6h4l5 4V5L7 9zM16 9.5l5 5M21 9.5l-5 5',
   'back': 'M15 5l-7 7 7 7',
+  'forward': 'M9 5l7 7-7 7',
+  'settings': 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5M9 14.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 0 0 0-5',
+  'star': 'M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3.1 1.2-6.2L3 9.6l6.3-.8z',
   'tick': 'M5 12.5l4.5 4.5L19 7.5',
   'cross': 'M6 6l12 12M18 6L6 18',
   'usb': 'M12 21V4M9 7l3-3 3 3M12 17l-5-3v-3M12 14l5-3V8M6 8h2v3H6zM16 5h2v3h-2zM10.5 21h3',
@@ -68,13 +71,64 @@ class DeckIcon extends StatelessWidget {
   final double stroke;
 
   @override
-  Widget build(BuildContext context) => SvgPicture.string(
-    '<svg viewBox="0 0 24 24" fill="#000" fill-opacity="${_fills[name] ?? 0}" stroke="#000" stroke-width="$stroke" '
-    'stroke-linecap="round" stroke-linejoin="round">'
-    '<path d="${_paths[name] ?? _paths['square']}"/></svg>',
-    width: size,
-    height: size,
-    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-    excludeFromSemantics: true,
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size.square(size),
+    painter: _IconPainter(name, color, stroke),
   );
+}
+
+class _IconPainter extends CustomPainter {
+  const _IconPainter(this.name, this.color, this.stroke);
+  final String name;
+  final Color color;
+  final double stroke;
+
+  static final _ready = <String, Path>{};
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final known = _paths.containsKey(name) ? name : 'square';
+    final path = _ready[known] ??= _read(_paths[known]!);
+    canvas.scale(size.width / 24);
+    final fill = _fills[known];
+    if (fill != null) {
+      canvas.drawPath(
+        path,
+        Paint()..color = color.withValues(alpha: fill * color.a),
+      );
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  static Path _read(String data) {
+    final p = _PathWriter();
+    writeSvgPathDataToPath(data, p);
+    return p.path;
+  }
+
+  @override
+  bool shouldRepaint(_IconPainter old) =>
+      old.name != name || old.color != color || old.stroke != stroke;
+}
+
+class _PathWriter extends PathProxy {
+  final path = Path();
+
+  @override
+  void close() => path.close();
+  @override
+  void lineTo(double x, double y) => path.lineTo(x, y);
+  @override
+  void moveTo(double x, double y) => path.moveTo(x, y);
+  @override
+  void cubicTo(double a, double b, double c, double d, double e, double f) =>
+      path.cubicTo(a, b, c, d, e, f);
 }

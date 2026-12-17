@@ -200,6 +200,60 @@ func (c *Config) check() error {
 	return nil
 }
 
+// Reorder changes the order of the buttons this system shows on one page, and nothing else.
+// ids must be exactly those buttons. Buttons meant for other systems keep their places.
+func Reorder(dir string, page int, ids []string) error {
+	b, err := os.ReadFile(path(dir))
+	if err != nil {
+		return err
+	}
+	if _, err := Load(dir); err != nil {
+		return err
+	}
+	var c Config // read again, because Load fills in the name
+	if err := json.Unmarshal(bytes.TrimPrefix(b, []byte("\xef\xbb\xbf")), &c); err != nil {
+		return err
+	}
+	if page < 0 || page >= len(c.Pages) {
+		return errors.New("that page is gone")
+	}
+	buttons := c.Pages[page].Buttons
+	shown := map[string]Button{}
+	for _, b := range buttons {
+		if b.Here() != nil {
+			shown[b.ID] = b
+		}
+	}
+	if len(ids) != len(shown) {
+		return errors.New("the buttons have changed")
+	}
+	next := 0
+	for i := range buttons {
+		if buttons[i].Here() == nil {
+			continue
+		}
+		b, ok := shown[ids[next]]
+		if !ok {
+			return errors.New("the buttons have changed")
+		}
+		delete(shown, b.ID) // so an id sent twice is refused
+		buttons[i] = b
+		next++
+	}
+	var out bytes.Buffer
+	enc := json.NewEncoder(&out)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(c); err != nil {
+		return err
+	}
+	tmp := path(dir) + ".new"
+	if err := os.WriteFile(tmp, out.Bytes(), 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path(dir))
+}
+
 func (c *Config) Find(id string) *Button {
 	for p := range c.Pages {
 		for i := range c.Pages[p].Buttons {

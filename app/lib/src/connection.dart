@@ -13,8 +13,7 @@ typedef Connect = Future<WebSocket> Function(int port, String fingerprint);
 
 /// The connection to the paired computer, and everything the screens show about it.
 class DeckConnection extends ChangeNotifier {
-  DeckConnection(this._vault, {Connect connect = connectPinned})
-    : _connect = connect;
+  DeckConnection(this._vault, {this._connect = connectPinned});
 
   final Vault _vault;
   final Connect _connect;
@@ -31,17 +30,51 @@ class DeckConnection extends ChangeNotifier {
   PressResult? last;
   String? shown; // the button whose result screen is open
 
+  int arrivals = 0; // goes up each time the buttons come back
+  int arrived = 0; // the last of those the deck has shown
+  int page =
+      0; // kept here, so coming back from another screen shows the same page
+  bool waiting =
+      false; // the link was just lost, and the buttons wait for it a moment
+
   final _keys = <String, KeyState>{};
   final _timers = <String, Timer>{};
   WebSocket? _ws;
   int _run = 0; // a newer run makes every older one stop
   bool _visible = false;
   Completer<void>? _pause;
+  Timer? _patience;
 
   KeyState keyState(String id) => _keys[id] ?? KeyState.idle;
 
   /// A button is waiting for its second tap.
   bool get confirming => _keys.containsValue(KeyState.confirm);
+
+  /// The label of a button that is still running.
+  String? get running {
+    for (final k in _keys.entries) {
+      if (k.value == KeyState.running) return deck?.find(k.key)?.label;
+    }
+    return null;
+  }
+
+  /// Puts the buttons of a page in another order, here and on the computer.
+  void reorder(int page, List<String> ids) {
+    if (!online) return;
+    deck = deck!.reordered(page, ids);
+    _send({'type': 'reorder', 'page': page, 'ids': ids});
+    notifyListeners();
+  }
+
+  void _wait() {
+    if (deck == null) return;
+    waiting = true;
+    _patience?.cancel();
+    _patience = Timer(const Duration(milliseconds: 2500), () {
+      waiting = false;
+      notifyListeners();
+    });
+  }
 
   Future<void> load() async {
     computer = await _vault.load();
@@ -134,6 +167,7 @@ class DeckConnection extends ChangeNotifier {
   void _start() {
     if (!_visible || !loaded || computer == null || pairing) return;
     _stop();
+    _wait();
     unawaited(_keepConnected(_run));
   }
 
@@ -217,7 +251,10 @@ class DeckConnection extends ChangeNotifier {
         offer = null;
       case 'deck':
         deck = Deck.from(m);
+        if (!online) arrivals++;
         online = true;
+        waiting = false;
+        _patience?.cancel();
         notice = null;
         final c = computer;
         if (c != null && c.name != deck!.name) {
@@ -241,6 +278,7 @@ class DeckConnection extends ChangeNotifier {
         computer = null;
         deck = null;
         online = false;
+        waiting = false;
         shown = null;
         results.clear();
         notice = '$name removed this phone. Pair again to use it.';
@@ -270,11 +308,12 @@ class DeckConnection extends ChangeNotifier {
     }
     switch (m['state']) {
       case 'ok':
-        _setKey(id, KeyState.ok, const Duration(milliseconds: 950));
+        _setKey(id, KeyState.ok, Motion.worked);
       case 'confirm':
-        _setKey(id, KeyState.confirm, const Duration(seconds: 4));
+        _setKey(id, KeyState.confirm, Motion.secondTap);
       default:
-        _setKey(id, KeyState.failed, const Duration(milliseconds: 2600));
+        Buzz.failed();
+        _setKey(id, KeyState.failed, Motion.failed);
     }
   }
 
@@ -291,6 +330,7 @@ class DeckConnection extends ChangeNotifier {
   }
 
   void _offline() {
+    if (online) _wait();
     online = false;
     last = null;
     for (final t in _timers.values) {
@@ -305,6 +345,7 @@ class DeckConnection extends ChangeNotifier {
   @override
   void dispose() {
     _stop();
+    _patience?.cancel();
     super.dispose();
   }
 }

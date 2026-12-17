@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"phonedeck/service/internal/platform"
 )
 
 func TestStarterCoversEveryKindOnEverySystem(t *testing.T) {
@@ -75,6 +77,41 @@ func TestPerSystemActions(t *testing.T) {
 	b.Action = nil
 	if b.on("windows") != nil || b.on("mac") == nil {
 		t.Error("a button for one system showed up on another")
+	}
+}
+
+func TestReorderOnlyMovesButtons(t *testing.T) {
+	dir := t.TempDir()
+	other := "mac"
+	if platform.OSKey == "mac" {
+		other = "linux"
+	}
+	write(dir, `{"version":1,"name":"","pages":[{"name":"P","buttons":[
+		{"id":"a","label":"A","action":{"url":"https://x.test/?a=1&b=2"}},
+		{"id":"hidden","label":"H","`+other+`":{"run":["x"]}},
+		{"id":"b","label":"B","confirm":true,"action":{"run":["y","z"]}}]}]}`)
+	for _, bad := range [][]string{nil, {"a"}, {"a", "a"}, {"a", "hidden"}, {"a", "b", "c"}} {
+		if Reorder(dir, 0, bad) == nil {
+			t.Errorf("accepted %v", bad)
+		}
+	}
+	if Reorder(dir, 1, []string{"a", "b"}) == nil || Reorder(dir, -1, nil) == nil {
+		t.Error("accepted a page that is not there")
+	}
+	if err := Reorder(dir, 0, []string{"b", "a"}); err != nil {
+		t.Fatal(err)
+	}
+	c, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := c.Pages[0].Buttons
+	if b[0].ID != "b" || b[1].ID != "hidden" || b[2].ID != "a" || !b[0].Confirm || b[0].Action.Run[1] != "z" {
+		t.Errorf("%+v", b)
+	}
+	raw, _ := os.ReadFile(filepath.Join(dir, "config.json"))
+	if !strings.Contains(string(raw), "a=1&b=2") || !strings.Contains(string(raw), `"name": ""`) {
+		t.Errorf("something else changed: %s", raw)
 	}
 }
 

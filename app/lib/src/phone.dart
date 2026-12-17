@@ -52,4 +52,36 @@ abstract final class AndroidBridge {
 
   static Future<void> openDeveloperSettings() =>
       _channel.invokeMethod('developerSettings');
+
+  static Future<Map<Object?, Object?>> settings() async =>
+      await _channel.invokeMethod<Map<Object?, Object?>>('settings') ??
+      const {};
+
+  static void save(String name, Object value) =>
+      _channel.invokeMethod('save', {'name': name, 'value': value});
+
+  static void keepAwake(bool on) => _channel.invokeMethod('keepAwake', on);
+
+  static Future<UsbSteps> usbSteps() async {
+    try {
+      final m = await _channel.invokeMethod<Map<Object?, Object?>>('usbSteps');
+      return UsbSteps(
+        developer: m?['developer'] == true,
+        debugging: m?['debugging'] == true,
+        cable: m?['cable'] == true,
+      );
+    } on MissingPluginException {
+      return const UsbSteps();
+    }
+  }
+}
+
+/// Which setup steps are already done on this phone.
+class UsbSteps {
+  const UsbSteps({
+    this.developer = false,
+    this.debugging = false,
+    this.cable = false,
+  });
+  final bool developer, debugging, cable;
 }

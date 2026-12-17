@@ -9,7 +9,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter_svg: ^2.0.0
+  path_parsing: ^1.1.0
 
 dev_dependencies:
   flutter_test:
@@ -21,3 +21,9 @@ flutter:
     - family: Outfit
       fonts:
         - asset: fonts/Outfit.ttf
+    - family: BricolageGrotesque
+      fonts:
+        - asset: fonts/BricolageGrotesque.ttf
+  assets:
+    - fonts/Outfit-OFL.txt
+    - fonts/BricolageGrotesque-OFL.txt

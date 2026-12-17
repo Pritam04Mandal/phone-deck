@@ -234,6 +234,26 @@ func TestResultsAndPerSystemButtons(t *testing.T) {
 	}
 }
 
+func TestReorder(t *testing.T) {
+	r := newRig(t)
+	set := `{"version":1,"name":"PC","pages":[{"name":"P","buttons":[
+		{"id":"a","label":"A","action":{"run":["x"]}},{"id":"b","label":"B","action":{"run":["y"]}}]}]}`
+	os.WriteFile(filepath.Join(r.Dir, "config.json"), []byte(set), 0o600)
+	_, _, c := r.pair()
+	c.next()
+	c.send(`{"v":1,"type":"reorder","page":0,"ids":["b","evil"]}`)
+	if o, _ := c.next(); o.Type != "deck" || o.Pages[0].Buttons[0].ID != "a" {
+		t.Errorf("%+v", o)
+	}
+	c.send(`{"v":1,"type":"reorder","page":0,"ids":["b","a"],"buttons":[{"id":"b","action":{"run":["evil"]}}]}`)
+	if o, _ := c.next(); o.Type != "deck" || o.Pages[0].Buttons[0].ID != "b" {
+		t.Errorf("%+v", o)
+	}
+	if b, _ := os.ReadFile(filepath.Join(r.Dir, "config.json")); strings.Contains(string(b), "evil") {
+		t.Error("a phone changed more than the order")
+	}
+}
+
 func TestSecondTapIsEnforcedHere(t *testing.T) {
 	r := newRig(t)
 	_, _, c := r.pair()
