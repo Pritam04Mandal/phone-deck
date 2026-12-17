@@ -98,6 +98,14 @@ func send(in []keyInput) error {
 	return errors.New("Windows blocked the key press")
 }
 
+// comeForward lets the next app this program starts open in front of other windows.
+// Windows only allows that for the program behind the latest input. The press came from the phone, which
+// Windows cannot know, so this taps a key code that means nothing to any app.
+func comeForward() {
+	const unassigned = 0xE8
+	send(chord(nil, unassigned))
+}
+
 // SendKeys presses a hotkey in whichever window is in front.
 // Windows silently ignores it when that window runs as administrator.
 func SendKeys(mods []string, key string) error {

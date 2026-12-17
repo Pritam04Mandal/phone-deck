@@ -83,6 +83,7 @@ type shellExecuteInfo struct {
 }
 
 func shellOpen(file, params, dir string) error {
+	comeForward()
 	const (
 		noAsync   = 0x100 // finish before returning, because this thread may end
 		noUI      = 0x400 // report errors here instead of in a message box

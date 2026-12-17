@@ -185,7 +185,10 @@ class _Output extends StatelessWidget {
         ],
       ),
       style: const TextStyle(
+        inherit: false, // the app's own weight would replace this font on some phones
         fontFamily: 'monospace',
+        fontWeight: FontWeight.w400,
+        textBaseline: TextBaseline.alphabetic,
         fontSize: 14,
         height: 1.6,
         color: Color(0xFFE6E9EF),

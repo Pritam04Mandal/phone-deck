@@ -51,6 +51,7 @@ class _DeckViewState extends State<DeckView> {
           child: PageView(
             controller: _pages,
             onPageChanged: (i) => _page = i,
+            clipBehavior: Clip.none, // lets the glow spread past the edge
             physics: const BouncingScrollPhysics(),
             children: [for (final p in deck.pages) _Keys(c, p)],
           ),
@@ -73,10 +74,13 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final last = c.last;
-    final bad = c.notice != null || last?.ok == false;
+    final waiting = c.confirming;
+    final bad = waiting || c.notice != null || last?.ok == false;
     final line =
         c.notice ??
-        (last == null
+        (waiting
+            ? 'Tap again to run'
+            : last == null
             ? '${deck.os}, ready'
             : '${last.button.label}: ${last.line}');
     final open = c.notice == null && last != null
@@ -103,7 +107,8 @@ class _Header extends StatelessWidget {
                   onTap: open,
                   child: Text(
                     line,
-                    maxLines: 2,
+                    maxLines:
+                        1, // a second line would move the keys under the finger
                     overflow: TextOverflow.ellipsis,
                     style: Lit.style(15, color: bad ? Lit.bad : Lit.good),
                   ),

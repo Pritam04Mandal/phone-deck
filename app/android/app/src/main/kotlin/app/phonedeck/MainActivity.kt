@@ -12,10 +12,7 @@ class MainActivity : FlutterActivity() {
     private var link: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Reopening from the recent apps list repeats the old intent, so its link is ignored.
-        val old = savedInstanceState != null ||
-            (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
-        if (!old) link = pairingLink(intent)
+        link = pairingLink(intent)
         super.onCreate(savedInstanceState)
     }
 
@@ -44,8 +41,17 @@ class MainActivity : FlutterActivity() {
         channel?.invokeMethod("link", null)
     }
 
-    private fun pairingLink(intent: Intent): String? =
-        intent.takeIf { it.action == Intent.ACTION_VIEW }?.dataString
+    /**
+     * Android starts the app with its old intent again after an update, or from the recent apps list.
+     * Every pairing link is used once, so one that was seen before is ignored.
+     */
+    private fun pairingLink(intent: Intent): String? {
+        val link = intent.takeIf { it.action == Intent.ACTION_VIEW }?.dataString ?: return null
+        val seen = getSharedPreferences("links", MODE_PRIVATE)
+        if (seen.getString("last", null) == link) return null
+        seen.edit().putString("last", link).apply()
+        return link
+    }
 
     private fun openDeveloperSettings() {
         try {

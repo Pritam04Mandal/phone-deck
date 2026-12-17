@@ -40,6 +40,9 @@ class DeckConnection extends ChangeNotifier {
 
   KeyState keyState(String id) => _keys[id] ?? KeyState.idle;
 
+  /// A button is waiting for its second tap.
+  bool get confirming => _keys.containsValue(KeyState.confirm);
+
   Future<void> load() async {
     computer = await _vault.load();
     loaded = true;
