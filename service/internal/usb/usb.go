@@ -10,6 +10,7 @@ import (
 	"log"
 	"net/url"
 	"os/exec"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -171,6 +172,19 @@ func (w *Watcher) reverse(ctx context.Context, serial string) error {
 		}
 	}
 	return err
+}
+
+// List returns every phone that is plugged in.
+func (w *Watcher) List() []Device {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	list := []Device{}
+	for _, d := range w.devices {
+		d.Model = d.name()
+		list = append(list, d)
+	}
+	slices.SortFunc(list, func(a, b Device) int { return strings.Compare(a.Serial, b.Serial) })
+	return list
 }
 
 // Pick returns the phone to pair with. An empty serial means the only one plugged in.

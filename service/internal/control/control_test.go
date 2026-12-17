@@ -15,8 +15,8 @@ func TestControl(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer ln.Close()
-	go Serve(ln, func(r Request, show func(string)) error {
-		show("got " + r.Cmd + " " + r.Arg)
+	go Serve(ln, func(r Request, reply func(Reply)) error {
+		reply(Reply{Text: "got " + r.Cmd + " " + r.Arg})
 		if r.Cmd == "bad" {
 			return errors.New("no")
 		}
@@ -26,7 +26,7 @@ func TestControl(t *testing.T) {
 		t.Error("a second service started on the same folder")
 	}
 	var got string
-	if err := Call(dir, Request{"hi", "there"}, func(s string) { got = s }); err != nil || got != "got hi there" {
+	if err := Call(dir, Request{Cmd: "hi", Arg: "there"}, func(s string) { got = s }); err != nil || got != "got hi there" {
 		t.Error(got, err)
 	}
 	if err := Call(dir, Request{Cmd: "bad"}, func(string) {}); err == nil || err.Error() != "no" {

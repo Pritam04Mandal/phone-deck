@@ -64,6 +64,17 @@ func (l *Log) Recent(n int) ([]Entry, error) {
 	return list[max(0, len(list)-n):], err
 }
 
+// Clear forgets every entry.
+func (l *Log) Clear() error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	err := os.Remove(l.path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	return err
+}
+
 // Prune removes entries older than Keep.
 func (l *Log) Prune() error {
 	l.mu.Lock()

@@ -12,11 +12,15 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"phonedeck/service/internal/hotkey"
 	"phonedeck/service/internal/platform"
 )
+
+// changing is held while the file is read, changed and written back.
+var changing sync.Mutex
 
 // PageSize is how many buttons fit on one page of the phone.
 const PageSize = 6
@@ -203,6 +207,8 @@ func (c *Config) check() error {
 // Reorder changes the order of the buttons this system shows on one page, and nothing else.
 // ids must be exactly those buttons. Buttons meant for other systems keep their places.
 func Reorder(dir string, page int, ids []string) error {
+	changing.Lock()
+	defer changing.Unlock()
 	c, _, err := read(dir)
 	if err != nil {
 		return err

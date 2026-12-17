@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"phonedeck/service/internal/activity"
+	"phonedeck/service/internal/admin"
 	"phonedeck/service/internal/config"
 	"phonedeck/service/internal/control"
 	"phonedeck/service/internal/identity"
@@ -27,6 +28,8 @@ import (
 	"phonedeck/service/internal/server"
 	"phonedeck/service/internal/usb"
 )
+
+const version = "0.1"
 
 const usage = `Phone Deck
 
@@ -89,7 +92,7 @@ func start(dir string, port int, adb, device string) error {
 			if err != nil {
 				return err
 			}
-			return manage(store, nil, r, show)
+			return admin.Manage(store, nil, r, show)
 		}
 		return err
 	case "activity":
@@ -169,11 +172,9 @@ func serve(dir string, port int, adb string) error {
 	}
 	w := &usb.Watcher{ADB: adb, Port: port}
 	go w.Run(ctx)
-	go control.Serve(ctl, func(r control.Request, show func(string)) error {
-		if r.Cmd == "pair" {
-			return pair(ctx, s, w, r.Arg, show)
-		}
-		return manage(store, s, r, show)
+	desk := &admin.Admin{Server: s, USB: w, Version: version, Quit: stop}
+	go control.Serve(ctl, func(r control.Request, reply func(control.Reply)) error {
+		return desk.Handle(ctx, r, reply)
 	})
 
 	log.Printf("Phone Deck is running on %s. USB only, port %d.", cfg.Name, port)
@@ -224,59 +225,4 @@ func showActivity(dir string, n int, show func(string)) error {
 		show(strings.TrimSpace(line))
 	}
 	return nil
-}
-
-func pair(ctx context.Context, s *server.Server, w *usb.Watcher, serial string, show func(string)) error {
-	d, err := w.Pick(serial)
-	if err != nil {
-		return err
-	}
-	cfg, err := config.Load(s.Dir)
-	if err != nil {
-		return err
-	}
-	name := d.Model
-	if name == "" {
-		name = d.Serial
-	}
-	code, ticket := s.Codes.Create(d.Serial, name)
-	if err := w.OpenPairing(ctx, d, identity.Fingerprint(s.Cert), code, cfg.Name); err != nil {
-		s.Codes.Use(code)
-		return err
-	}
-	show("Look at " + name + " and tap Pair.")
-	select {
-	case <-ticket.Done:
-		show("Paired with " + name + ".")
-		return nil
-	case <-time.After(pairing.Lifetime):
-		return errors.New("the pairing code expired. Run pair again")
-	case <-ctx.Done():
-		return errors.New("Phone Deck was stopped")
-	}
-}
-
-func manage(store *phones.Store, s *server.Server, r control.Request, show func(string)) error {
-	switch r.Cmd {
-	case "phones":
-		list := store.List()
-		if len(list) == 0 {
-			show("No phones are paired.")
-		}
-		for _, p := range list {
-			show(fmt.Sprintf("%s  id %s  paired %s", p.Name, p.ID, p.Paired.Local().Format("2 Jan 2006 15:04")))
-		}
-		return nil
-	case "remove":
-		p, err := store.Remove(r.Arg)
-		if err != nil {
-			return err
-		}
-		if s != nil {
-			s.Disconnect(p.ID)
-		}
-		show("Removed " + p.Name + ". It can no longer press buttons.")
-		return nil
-	}
-	return fmt.Errorf("unknown command %q", r.Cmd)
 }

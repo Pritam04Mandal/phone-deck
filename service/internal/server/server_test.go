@@ -318,3 +318,48 @@ func TestSecondTapIsEnforcedHere(t *testing.T) {
 		t.Error("a second tap after 4 seconds counted")
 	}
 }
+
+// Everything the desktop window can ask for is ignored when a phone sends it.
+func TestPhonesCannotUseTheDesktopChannel(t *testing.T) {
+	r := newRig(t)
+	_, _, c := r.pair()
+	before, _ := os.ReadFile(filepath.Join(r.Dir, "config.json"))
+	for _, cmd := range []string{"save", "try", "state", "remove", "remove-all", "pause", "quit", "templates", "activity", "clear-activity"} {
+		c.send(`{"v":1,"type":"` + cmd + `","cmd":"` + cmd + `","arg":"on","body":{"run":["danger"],"pages":[]}}`)
+	}
+	c.send(`{"v":1,"type":"press","id":"safe"}`)
+	for {
+		o, raw := c.next()
+		if o.Type == "result" {
+			if o.State != "ok" {
+				t.Fatal(raw)
+			}
+			break
+		}
+		if o.Type != "deck" {
+			t.Fatalf("a phone got an answer: %s", raw)
+		}
+	}
+	after, _ := os.ReadFile(filepath.Join(r.Dir, "config.json"))
+	if string(after) != string(before) || r.Paused() || len(r.Phones.List()) != 1 || r.count() != 1 {
+		t.Fatal("a phone changed something")
+	}
+}
+
+func TestPauseStopsEveryButton(t *testing.T) {
+	r := newRig(t)
+	_, _, c := r.pair()
+	r.Pause(true)
+	c.send(`{"v":1,"type":"press","id":"safe"}`)
+	for {
+		if o, raw := c.next(); o.Type == "result" {
+			if o.State != "failed" || o.Line != "Paused on the computer" {
+				t.Fatal(raw)
+			}
+			break
+		}
+	}
+	if r.count() != 0 {
+		t.Fatal("it ran")
+	}
+}

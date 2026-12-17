@@ -5,6 +5,7 @@ package control
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"net"
 	"os"
 	"path/filepath"
@@ -15,13 +16,17 @@ import (
 var ErrNotRunning = errors.New("Phone Deck is not running")
 
 type Request struct {
-	Cmd string `json:"cmd"`
-	Arg string `json:"arg,omitempty"`
+	Cmd  string          `json:"cmd"`
+	Arg  string          `json:"arg,omitempty"`
+	Body json.RawMessage `json:"body,omitempty"` // what the desktop window sends with some commands
 }
+
+const maxRequest = 4 << 20
 
 // Reply is sent one or more times. The last one has Done set.
 type Reply struct {
 	Text  string `json:"text,omitempty"`
+	Data  any    `json:"data,omitempty"` // for the desktop window
 	Error string `json:"error,omitempty"`
 	Done  bool   `json:"done,omitempty"`
 }
@@ -42,7 +47,8 @@ func Listen(dir string) (net.Listener, error) {
 	return ln, os.Chmod(path(dir), 0o600)
 }
 
-func Serve(ln net.Listener, handle func(Request, func(string)) error) {
+// Serve passes each request to handle, which may answer several times.
+func Serve(ln net.Listener, handle func(Request, func(Reply)) error) {
 	for {
 		c, err := ln.Accept()
 		if err != nil {
@@ -52,12 +58,12 @@ func Serve(ln net.Listener, handle func(Request, func(string)) error) {
 			defer c.Close()
 			c.SetReadDeadline(time.Now().Add(5 * time.Second))
 			var r Request
-			if json.NewDecoder(c).Decode(&r) != nil {
+			if json.NewDecoder(io.LimitReader(c, maxRequest)).Decode(&r) != nil {
 				return
 			}
 			enc := json.NewEncoder(c)
 			last := Reply{Done: true}
-			if err := handle(r, func(s string) { enc.Encode(Reply{Text: s}) }); err != nil {
+			if err := handle(r, func(a Reply) { enc.Encode(a) }); err != nil {
 				last.Error = err.Error()
 			}
 			enc.Encode(last)

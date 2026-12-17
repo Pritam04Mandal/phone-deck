@@ -25,19 +25,25 @@ func Templates() []string {
 	return names
 }
 
-// AddTemplate puts the pages of a template after the existing ones, and keeps a copy of the old file.
-func AddTemplate(dir, name string) (added []string, kept string, err error) {
+func templatePages(name string) (pages []Page, err error) {
 	if !slices.Contains(Templates(), name) {
-		return nil, "", fmt.Errorf("there is no template %q. Choose from: %s", name, strings.Join(Templates(), ", "))
+		return nil, fmt.Errorf("there is no template %q. Choose from: %s", name, strings.Join(Templates(), ", "))
 	}
 	b, err := templates.ReadFile("templates/" + name + ".json")
 	if err != nil {
+		return nil, err
+	}
+	return pages, json.Unmarshal(b, &pages)
+}
+
+// AddTemplate puts the pages of a template after the existing ones, and keeps a copy of the old file.
+func AddTemplate(dir, name string) (added []string, kept string, err error) {
+	pages, err := templatePages(name)
+	if err != nil {
 		return nil, "", err
 	}
-	var pages []Page
-	if err := json.Unmarshal(b, &pages); err != nil {
-		return nil, "", err
-	}
+	changing.Lock()
+	defer changing.Unlock()
 	c, old, err := read(dir)
 	if err != nil {
 		return nil, "", err

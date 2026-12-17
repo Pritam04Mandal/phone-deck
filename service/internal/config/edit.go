@@ -1,0 +1,76 @@
+package config
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+// Edit is everything the desktop window can change in config.json.
+type Edit struct {
+	Revision string `json:"revision"` // the version the window was looking at
+	Name     string `json:"name"`     // empty means the computer's own name
+	Pages    []Page `json:"pages"`
+}
+
+// ErrChanged means someone else, such as a phone moving a button, changed the file first.
+var ErrChanged = errors.New("The buttons were changed somewhere else. Check them and save again")
+
+// Current returns the config for editing.
+func Current(dir string) (Edit, error) {
+	changing.Lock()
+	defer changing.Unlock()
+	c, was, err := read(dir)
+	return Edit{Revision: revision(was), Name: c.Name, Pages: c.Pages}, err
+}
+
+// Apply saves an edit. The version before it is kept as config.previous.json.
+func Apply(dir string, e Edit) error {
+	changing.Lock()
+	defer changing.Unlock()
+	c, was, err := read(dir)
+	if err != nil {
+		return err
+	}
+	if revision(was) != e.Revision {
+		return ErrChanged
+	}
+	for _, p := range e.Pages {
+		if strings.TrimSpace(p.Name) == "" {
+			return errors.New("Every page needs a name")
+		}
+		for _, b := range p.Buttons {
+			if strings.TrimSpace(b.Label) == "" {
+				return fmt.Errorf("A button on %s needs a name", p.Name)
+			}
+		}
+	}
+	c.Name, c.Pages = strings.TrimSpace(e.Name), e.Pages
+	if err := c.check(); err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(dir, "config.previous.json"), was, 0o600); err != nil {
+		return err
+	}
+	return save(dir, c)
+}
+
+func revision(file []byte) string {
+	sum := sha256.Sum256(file)
+	return hex.EncodeToString(sum[:8])
+}
+
+// Check says whether an action makes sense, before it is tried.
+func (a Action) Check() error {
+	if err := a.check(); err != nil {
+		return fmt.Errorf("This button %w", err)
+	}
+	return nil
+}
+
+// TemplatePages returns the pages of a template, to show before adding them.
+func TemplatePages(name string) ([]Page, error) { return templatePages(name) }

@@ -5,10 +5,12 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/json"
+	"errors"
 	"log"
 	"net"
 	"net/http"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/coder/websocket"
@@ -97,7 +99,24 @@ type Server struct {
 
 	mu     sync.Mutex
 	live   map[*conn]bool
-	saving sync.Mutex // one phone changes the order at a time
+	paused atomic.Bool
+}
+
+// Pause stops every button and tile until it is called again with false. Phones stay connected.
+func (s *Server) Pause(on bool) { s.paused.Store(on) }
+func (s *Server) Paused() bool  { return s.paused.Load() }
+
+var errPaused = errors.New("Paused on the computer")
+
+// Connected returns the ids of the phones that are connected now.
+func (s *Server) Connected() map[string]bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ids := map[string]bool{}
+	for c := range s.live {
+		ids[c.phone.ID] = true
+	}
+	return ids
 }
 
 // Tiles is what the live tiles can change. None of it is kept in config.json.
@@ -302,10 +321,7 @@ func (s *Server) followConfig(ctx context.Context, c *conn, seen time.Time) {
 
 // reorder is the only change a phone can make to config.json.
 func (s *Server) reorder(ctx context.Context, c *conn, m in) {
-	s.saving.Lock()
-	err := config.Reorder(s.Dir, m.Page, m.IDs)
-	s.saving.Unlock()
-	if err != nil {
+	if err := config.Reorder(s.Dir, m.Page, m.IDs); err != nil {
 		log.Printf("%s could not move a button: %v", c.phone.Name, err)
 		s.sendDeck(ctx, c) // puts the phone back to what is saved
 		return
@@ -329,7 +345,10 @@ func sendLive(ctx context.Context, c *conn, news <-chan live.Status) {
 // Moving the volume has no name and is not written down, because one drag is many small steps.
 func (s *Server) tile(ctx context.Context, c *conn, name string, do func() error) {
 	began := time.Now()
-	err := do()
+	err := errPaused
+	if !s.Paused() {
+		err = do()
+	}
 	s.Live.Refresh()
 	if err != nil {
 		send(ctx, c, out{Type: "trouble", Line: err.Error()})
@@ -360,6 +379,10 @@ func (s *Server) record(c *conn, e activity.Entry, err error) {
 func (s *Server) press(ctx context.Context, c *conn, m in) {
 	result := func(state, line string) {
 		send(ctx, c, out{Type: "result", ID: m.ID, State: state, Line: line})
+	}
+	if s.Paused() {
+		result("failed", errPaused.Error())
+		return
 	}
 	cfg, err := config.Load(s.Dir)
 	if err != nil {
