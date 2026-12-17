@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"os"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/coder/websocket"
 
+	"phonedeck/service/internal/activity"
 	"phonedeck/service/internal/config"
 	"phonedeck/service/internal/identity"
 	"phonedeck/service/internal/pairing"
@@ -251,6 +253,43 @@ func TestReorder(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(filepath.Join(r.Dir, "config.json")); strings.Contains(string(b), "evil") {
 		t.Error("a phone changed more than the order")
+	}
+}
+
+func TestTilesAndActivity(t *testing.T) {
+	r := newRig(t)
+	r.Log = activity.Open(r.Dir)
+	var mu sync.Mutex
+	var did []string
+	say := func(s string) { mu.Lock(); did = append(did, s); mu.Unlock() }
+	r.Tiles = Tiles{
+		SetVolume:  func(n int) error { say(fmt.Sprint("volume ", n)); return nil },
+		SetMic:     func(m bool) error { say(fmt.Sprint("mic ", m)); return errors.New("no microphone") },
+		TogglePlay: func() error { say("play"); return nil },
+	}
+	_, _, c := r.pair()
+	c.next()
+	c.send(`{"v":1,"type":"live","on":true}`)
+	if o, raw := c.next(); o.Type != "status" || o.Live == nil || strings.Contains(raw, "pages") {
+		t.Errorf("%s", raw)
+	}
+	for _, m := range []string{`"volume","level":250`, `"volume","level":-5`, `"mic","muted":true`, `"media"`, `"live","on":false`} {
+		c.send(`{"v":1,"type":` + m + `}`)
+	}
+	c.send(`{"v":1,"type":"press","id":"gone"}`) // answered last, so everything before it is done
+	for {
+		if o, _ := c.next(); o.Type == "result" {
+			break
+		}
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if got := strings.Join(did, ", "); got != "volume 100, volume 0, mic true, play" {
+		t.Error(got)
+	}
+	list, err := r.Log.Recent(10)
+	if err != nil || len(list) != 2 || list[0].Button != "Mic muted" || list[0].OK || list[0].Line != "no microphone" || !list[1].OK {
+		t.Errorf("%+v %v", list, err)
 	}
 }
 

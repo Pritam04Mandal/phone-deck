@@ -13,7 +13,9 @@ import (
 
 	"github.com/coder/websocket"
 
+	"phonedeck/service/internal/activity"
 	"phonedeck/service/internal/config"
+	"phonedeck/service/internal/live"
 	"phonedeck/service/internal/pairing"
 	"phonedeck/service/internal/phones"
 	"phonedeck/service/internal/platform"
@@ -41,6 +43,10 @@ type in struct {
 	// reorder: the button ids of one page, in their new order
 	Page int      `json:"page"`
 	IDs  []string `json:"ids"`
+	// live: whether the phone shows the tiles. volume and mic: the new state
+	On    bool `json:"on"`
+	Level int  `json:"level"`
+	Muted bool `json:"muted"`
 }
 
 type out struct {
@@ -61,6 +67,8 @@ type out struct {
 	Name  string `json:"name,omitempty"`
 	OS    string `json:"os,omitempty"`
 	Pages []page `json:"pages,omitempty"`
+	// status
+	Live *live.Status `json:"live,omitempty"`
 }
 
 type page struct {
@@ -82,10 +90,20 @@ type Server struct {
 	Phones *phones.Store
 	Codes  *pairing.Codes
 	Do     func(config.Action) (runner.Result, error)
+	Live   live.Board
+	Log    *activity.Log
+	Tiles  Tiles
 
 	mu     sync.Mutex
 	live   map[*conn]bool
 	saving sync.Mutex // one phone changes the order at a time
+}
+
+// Tiles is what the live tiles can change. None of it is kept in config.json.
+type Tiles struct {
+	SetVolume  func(level int) error
+	SetMic     func(muted bool) error
+	TogglePlay func() error
 }
 
 type conn struct {
@@ -146,6 +164,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	go keepAlive(ctx, c)
+	stopLive := func() {}
+	defer func() { stopLive() }()
 	go s.followConfig(ctx, c, seen)
 	for {
 		m, err := read(ctx, c)
@@ -157,6 +177,24 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			s.press(ctx, c, m)
 		case "reorder":
 			s.reorder(ctx, c, m)
+		case "live":
+			stopLive()
+			stopLive = func() {}
+			if m.On {
+				var news <-chan live.Status
+				news, stopLive = s.Live.Watch()
+				go sendLive(ctx, c, news)
+			}
+		case "volume":
+			s.tile(c, "", func() error { return s.Tiles.SetVolume(min(max(m.Level, 0), 100)) })
+		case "mic":
+			name := "Mic on"
+			if m.Muted {
+				name = "Mic muted"
+			}
+			s.tile(c, name, func() error { return s.Tiles.SetMic(m.Muted) })
+		case "media":
+			s.tile(c, "Play or pause", s.Tiles.TogglePlay)
 		}
 	}
 }
@@ -274,6 +312,47 @@ func (s *Server) reorder(ctx context.Context, c *conn, m in) {
 	log.Printf("%s moved a button", c.phone.Name)
 }
 
+// sendLive passes on the status until the connection ends. A watcher that was stopped just stays quiet.
+func sendLive(ctx context.Context, c *conn, news <-chan live.Status) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case now := <-news:
+			send(ctx, c, out{Type: "status", Live: &now})
+		}
+	}
+}
+
+// tile does what a live tile asks, then reads the real state again, so the phone never shows a guess.
+// Moving the volume has no name and is not written down, because one drag is many small steps.
+func (s *Server) tile(c *conn, name string, do func() error) {
+	began := time.Now()
+	err := do()
+	s.Live.Refresh()
+	if name == "" {
+		return
+	}
+	s.record(c, activity.Entry{Button: name, OK: err == nil, MS: time.Since(began).Milliseconds()}, err)
+}
+
+// record writes a press to the activity log and to the window the service runs in.
+func (s *Server) record(c *conn, e activity.Entry, err error) {
+	if err != nil {
+		e.Line = err.Error()
+		log.Printf("%s pressed %s: failed: %v", c.phone.Name, e.Button, err)
+	} else {
+		log.Printf("%s pressed %s: ok", c.phone.Name, e.Button)
+	}
+	if s.Log == nil {
+		return
+	}
+	e.Time, e.Phone, e.PhoneID = time.Now(), c.phone.Name, c.phone.ID
+	if err := s.Log.Add(e); err != nil {
+		log.Printf("Could not write to the activity log: %v", err)
+	}
+}
+
 func (s *Server) press(ctx context.Context, c *conn, m in) {
 	result := func(state, line string) {
 		send(ctx, c, out{Type: "result", ID: m.ID, State: state, Line: line})
@@ -306,12 +385,9 @@ func (s *Server) press(ctx context.Context, c *conn, m in) {
 		r, err := s.Do(*b.Here())
 		o := out{Type: "result", ID: m.ID, State: "ok", Line: r.Line, Output: r.Output, MS: time.Since(began).Milliseconds()}
 		if err != nil {
-			log.Printf("%s pressed %s: failed: %v", c.phone.Name, b.Label, err)
 			o.State, o.Line = "failed", err.Error()
-			send(ctx, c, o)
-			return
 		}
-		log.Printf("%s pressed %s: ok", c.phone.Name, b.Label)
+		s.record(c, activity.Entry{Button: b.Label, ID: b.ID, OK: err == nil, MS: o.MS, Line: o.Line, Output: o.Output}, err)
 		send(ctx, c, o)
 	}()
 }

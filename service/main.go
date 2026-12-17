@@ -12,14 +12,17 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
+	"phonedeck/service/internal/activity"
 	"phonedeck/service/internal/config"
 	"phonedeck/service/internal/control"
 	"phonedeck/service/internal/identity"
 	"phonedeck/service/internal/pairing"
 	"phonedeck/service/internal/phones"
+	"phonedeck/service/internal/platform"
 	"phonedeck/service/internal/runner"
 	"phonedeck/service/internal/server"
 	"phonedeck/service/internal/usb"
@@ -31,6 +34,7 @@ const usage = `Phone Deck
   phonedeck pair            pair the phone that is plugged in
   phonedeck phones          list paired phones
   phonedeck remove <phone>  remove a phone by name or id
+  phonedeck activity [n]    show the last n presses, or 20
   phonedeck reset-buttons   go back to the starter buttons, keeping a copy of yours
 
 Options go before the command:
@@ -87,6 +91,15 @@ func start(dir string, port int, adb, device string) error {
 			return manage(store, nil, r, show)
 		}
 		return err
+	case "activity":
+		n := 20
+		if flag.NArg() > 1 {
+			var err error
+			if n, err = strconv.Atoi(flag.Arg(1)); err != nil || n < 1 {
+				return errors.New("say how many, for example: phonedeck activity 50")
+			}
+		}
+		return showActivity(dir, n, show)
 	case "reset-buttons":
 		kept, err := config.Reset(dir)
 		if err != nil {
@@ -133,7 +146,12 @@ func serve(dir string, port int, adb string) error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	s := &server.Server{Dir: dir, Cert: cert, Phones: store, Codes: pairing.New(), Do: runner.Do}
+	record := activity.Open(dir)
+	go tidy(ctx, record)
+	s := &server.Server{
+		Dir: dir, Cert: cert, Phones: store, Codes: pairing.New(), Do: runner.Do, Log: record,
+		Tiles: server.Tiles{SetVolume: platform.SetVolume, SetMic: platform.SetMic, TogglePlay: platform.TogglePlay},
+	}
 	w := &usb.Watcher{ADB: adb, Port: port}
 	go w.Run(ctx)
 	go control.Serve(ctl, func(r control.Request, show func(string)) error {
@@ -157,6 +175,40 @@ func serve(dir string, port int, adb string) error {
 		log.Print("Stopped")
 		return nil
 	}
+}
+
+// tidy removes old activity when the service starts and every hour after that.
+func tidy(ctx context.Context, record *activity.Log) {
+	for {
+		if err := record.Prune(); err != nil {
+			log.Printf("Could not tidy the activity log: %v", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(time.Hour):
+		}
+	}
+}
+
+func showActivity(dir string, n int, show func(string)) error {
+	list, err := activity.Open(dir).Recent(n)
+	if err != nil {
+		return err
+	}
+	if len(list) == 0 {
+		show("Nothing was pressed in the last 7 days.")
+	}
+	for _, e := range list {
+		result := "Worked"
+		if !e.OK {
+			result = "Failed"
+		}
+		line := fmt.Sprintf("%s  %-16s  %-12s  %s  %5.1f s  %s",
+			e.Time.Local().Format("2 Jan 15:04:05"), e.Button, e.Phone, result, float64(e.MS)/1000, e.Line)
+		show(strings.TrimSpace(line))
+	}
+	return nil
 }
 
 func pair(ctx context.Context, s *server.Server, w *usb.Watcher, serial string, show func(string)) error {
