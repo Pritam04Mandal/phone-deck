@@ -2,8 +2,9 @@ import 'package:deck_ui/deck_ui.dart';
 import 'package:flutter/widgets.dart';
 
 import 'connection.dart';
-import 'models.dart';
+import 'deck_view.dart';
 import 'phone.dart';
+import 'result_view.dart';
 
 /// Picks the screen that fits the connection.
 class Home extends StatelessWidget {
@@ -20,7 +21,8 @@ class Home extends StatelessWidget {
           if (!c.loaded) return const SizedBox.shrink();
           if (c.offer != null) return _Offer(c);
           if (c.computer == null) return _Setup(c);
-          if (c.online) return _DeckView(c);
+          if (c.online && c.results[c.shown] != null) return ResultView(c);
+          if (c.online) return DeckView(c);
           return _Offline(c);
         },
       ),
@@ -208,132 +210,6 @@ class _Picture extends StatelessWidget {
     ),
     child: FittedBox(
       child: DeckIcon(icon, size: 136, color: color, stroke: 1.5),
-    ),
-  );
-}
-
-class _DeckView extends StatefulWidget {
-  const _DeckView(this.c);
-  final DeckConnection c;
-
-  @override
-  State<_DeckView> createState() => _DeckViewState();
-}
-
-class _DeckViewState extends State<_DeckView> {
-  int _page = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = widget.c, deck = c.deck!;
-    final at = deck.pages.isEmpty ? 0 : _page.clamp(0, deck.pages.length - 1);
-    final buttons = deck.pages.isEmpty
-        ? const <DeckButton>[]
-        : deck.pages[at].buttons;
-    final wide = MediaQuery.orientationOf(context) == Orientation.landscape;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 20, 18, 16),
-      child: Column(
-        children: [
-          _header(c, deck),
-          const SizedBox(height: 12),
-          Expanded(
-            child: GridView.count(
-              clipBehavior: Clip.none,
-              padding: EdgeInsets.zero,
-              crossAxisCount: wide ? 6 : 3,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 110 / 125,
-              children: [
-                for (final b in buttons)
-                  DeckKey(
-                    key: ValueKey(b.id),
-                    label: b.label,
-                    icon: b.icon,
-                    color: b.color,
-                    state: c.keyState(b.id),
-                    onPress: () => c.press(b.id),
-                  ),
-              ],
-            ),
-          ),
-          if (deck.pages.length > 1) _tabs(deck, at),
-        ],
-      ),
-    );
-  }
-
-  Widget _header(DeckConnection c, Deck deck) => Row(
-    children: [
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              deck.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Lit.style(30, weight: 700, height: 1.1),
-            ),
-            const SizedBox(height: 2),
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                c.notice ?? c.lastResult ?? '${deck.os}, ready',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Lit.style(15, color: Lit.good),
-              ),
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(width: 12),
-      const DeckIcon('usb', size: 22, color: Lit.good),
-      const SizedBox(width: 6),
-      Text('USB', style: Lit.style(15, weight: 600, color: Lit.good)),
-    ],
-  );
-
-  Widget _tabs(Deck deck, int at) => Container(
-    padding: const EdgeInsets.all(4),
-    decoration: BoxDecoration(
-      color: Lit.surface,
-      borderRadius: BorderRadius.circular(27),
-    ),
-    child: Row(
-      children: [
-        for (final (i, p) in deck.pages.indexed)
-          Expanded(
-            child: Semantics(
-              button: true,
-              selected: i == at,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => setState(() => _page = i),
-                child: Container(
-                  height: 46,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: i == at ? Lit.text : null,
-                    borderRadius: BorderRadius.circular(23),
-                  ),
-                  child: Text(
-                    p.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Lit.style(
-                      16,
-                      weight: 600,
-                      color: i == at ? Lit.background : Lit.muted,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
     ),
   );
 }

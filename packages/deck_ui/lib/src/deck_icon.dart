@@ -1,7 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-/// Outline icons on a 24 x 24 grid. Paths come from design/source, except `note`, `square` and `cross`.
+/// Outline icons on a 24 x 24 grid. Paths come from design/source, except `note`, `square`, `cross`
+/// and the three for volume.
 const _paths = {
   'code': 'M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16',
   'terminal': 'M5 4h14a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM7 9l3 3-3 3M13 15h4',
@@ -9,11 +10,47 @@ const _paths = {
   'note': 'M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 8h6M9 12h6M9 16h3',
   'square':
       'M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z',
+  'git': 'M6 9v12M6 3a3 3 0 1 0 0 6a3 3 0 0 0 0-6M18 15a3 3 0 1 0 0 6a3 3 0 0 0 0-6M18 15V9a3 3 0 0 0-3-3h-3',
+  'screenshot': 'M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6',
+  'restart': 'M20 12a8 8 0 1 1-2.5-5.8M20 2v5h-5',
+  'lock': 'M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM8 11V8a4 4 0 0 1 8 0v3',
+  'previous': 'M19 5L9 12l10 7zM5 5v14',
+  'next': 'M5 5l10 7-10 7zM19 5v14',
+  'play': 'M7 4l13 8-13 8z',
+  'record':
+      'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6',
+  'scene': 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  'camera': 'M5 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM15 11l6-4v10l-6-4',
+  'share': 'M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 21h8M12 14V8M9 11l3-3 3 3',
+  'chat': 'M6 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-7l-5 4v-4a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z',
+  'hand': 'M12 20V5M5 12l7-7 7 7',
+  'exit': 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9',
+  'mic': 'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3',
+  'volumeup':
+      'M3 9v6h4l5 4V5L7 9zM15.5 9.5a4 4 0 0 1 0 5M18.5 6.5a8 8 0 0 1 0 11',
+  'volumedown': 'M3 9v6h4l5 4V5L7 9zM15.5 9.5a4 4 0 0 1 0 5',
+  'mute': 'M3 9v6h4l5 4V5L7 9zM16 9.5l5 5M21 9.5l-5 5',
+  'back': 'M15 5l-7 7 7 7',
   'tick': 'M5 12.5l4.5 4.5L19 7.5',
   'cross': 'M6 6l12 12M18 6L6 18',
   'usb': 'M12 21V4M9 7l3-3 3 3M12 17l-5-3v-3M12 14l5-3V8M6 8h2v3H6zM16 5h2v3h-2zM10.5 21h3',
   'computer': 'M4 4h16v11H4zM9 20h6M12 15v5',
   'offline': 'M3 3l18 18M4 4h12a4 4 0 0 1 4 4v7M4 8v7h9M9 20h6',
+};
+
+/// How strongly some icons are filled, as in the design.
+const _fills = {
+  'terminal': .25,
+  'globe': .18,
+  'lock': .25,
+  'previous': .3,
+  'next': .3,
+  'play': .3,
+  'record': .25,
+  'scene': .25,
+  'camera': .25,
+  'share': .18,
+  'chat': .25,
 };
 
 class DeckIcon extends StatelessWidget {
@@ -32,7 +69,7 @@ class DeckIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SvgPicture.string(
-    '<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="$stroke" '
+    '<svg viewBox="0 0 24 24" fill="#000" fill-opacity="${_fills[name] ?? 0}" stroke="#000" stroke-width="$stroke" '
     'stroke-linecap="round" stroke-linejoin="round">'
     '<path d="${_paths[name] ?? _paths['square']}"/></svg>',
     width: size,

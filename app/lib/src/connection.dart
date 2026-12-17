@@ -27,7 +27,9 @@ class DeckConnection extends ChangeNotifier {
   bool tried = false; // at least one attempt has ended since the app opened
   Deck? deck;
   String? notice;
-  String? lastResult;
+  final results = <String, PressResult>{}; // the latest for each button
+  PressResult? last;
+  String? shown; // the button whose result screen is open
 
   final _keys = <String, KeyState>{};
   final _timers = <String, Timer>{};
@@ -106,12 +108,24 @@ class DeckConnection extends ChangeNotifier {
   void press(String id) {
     final state = keyState(id);
     if (!online || state == KeyState.running) return;
+    if (state == KeyState.failed && shown != id) return openResult(id);
     _send({
       'type': 'press',
       'id': id,
       if (state == KeyState.confirm) 'confirmed': true,
     });
     _setKey(id, KeyState.running);
+  }
+
+  void openResult(String id) {
+    if (!results.containsKey(id)) return;
+    shown = id;
+    notifyListeners();
+  }
+
+  void closeResult() {
+    shown = null;
+    notifyListeners();
   }
 
   void _start() {
@@ -224,6 +238,8 @@ class DeckConnection extends ChangeNotifier {
         computer = null;
         deck = null;
         online = false;
+        shown = null;
+        results.clear();
         notice = '$name removed this phone. Pair again to use it.';
         await _vault.clear();
       case 'bad_code':
@@ -239,13 +255,16 @@ class DeckConnection extends ChangeNotifier {
   void _result(Map<String, dynamic> m) {
     final id = m['id'] as String? ?? '';
     final line = m['line'] as String? ?? '';
-    String? label;
-    for (final p in deck?.pages ?? const <DeckPage>[]) {
-      for (final b in p.buttons) {
-        if (b.id == id) label = b.label;
-      }
+    final button = deck?.find(id);
+    if (button != null && m['state'] != 'confirm') {
+      last = results[id] = PressResult(
+        button: button,
+        ok: m['state'] == 'ok',
+        line: line,
+        output: m['output'] as String? ?? '',
+        took: Duration(milliseconds: m['ms'] as int? ?? 0),
+      );
     }
-    lastResult = label == null ? line : '$label: $line';
     switch (m['state']) {
       case 'ok':
         _setKey(id, KeyState.ok, const Duration(milliseconds: 950));
@@ -270,7 +289,7 @@ class DeckConnection extends ChangeNotifier {
 
   void _offline() {
     online = false;
-    lastResult = null;
+    last = null;
     for (final t in _timers.values) {
       t.cancel();
     }

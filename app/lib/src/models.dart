@@ -94,6 +94,15 @@ class Deck {
   final String os;
   final List<DeckPage> pages;
 
+  DeckButton? find(String id) {
+    for (final p in pages) {
+      for (final b in p.buttons) {
+        if (b.id == id) return b;
+      }
+    }
+    return null;
+  }
+
   static Deck from(Map<String, dynamic> m) =>
       Deck(m['name'] ?? '', m['os'] ?? '', [
         for (final p in m['pages'] ?? const [])
@@ -102,6 +111,33 @@ class Deck {
               DeckButton(b['id'], b['label'], b['icon'], b['color']),
           ]),
       ]);
+}
+
+/// What happened after a press.
+class PressResult {
+  const PressResult({
+    required this.button,
+    required this.ok,
+    required this.line,
+    required this.output,
+    required this.took,
+  });
+
+  final DeckButton button;
+  final bool ok;
+  final String line;
+  final String output;
+  final Duration took;
+
+  /// "after 2 seconds", for people rather than for logs.
+  String get after {
+    final s = took.inMilliseconds / 1000;
+    if (s < 1) return 'after less than a second';
+    final n = s.round();
+    if (n < 60) return 'after $n ${n == 1 ? 'second' : 'seconds'}';
+    final m = n ~/ 60;
+    return 'after $m ${m == 1 ? 'minute' : 'minutes'}';
+  }
 }
 
 class DeckPage {

@@ -156,7 +156,7 @@ void main() {
 
     c.press('notepad');
     expect(c.keyState('notepad'), KeyState.running);
-    await until(() => c.lastResult == 'Notepad: Opened');
+    await until(() => c.last?.line == 'Opened');
     expect(pc.heard.last, {'v': 1, 'type': 'press', 'id': 'notepad'});
 
     await pc.stop();

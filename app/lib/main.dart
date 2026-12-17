@@ -26,9 +26,11 @@ class PhoneDeckApp extends StatefulWidget {
   State<PhoneDeckApp> createState() => _PhoneDeckAppState();
 }
 
-class _PhoneDeckAppState extends State<PhoneDeckApp> {
+class _PhoneDeckAppState extends State<PhoneDeckApp>
+    with WidgetsBindingObserver {
   final _connection = DeckConnection(SecureVault());
   late final AppLifecycleListener _life;
+  bool _handlesBack = false;
 
   @override
   void initState() {
@@ -38,12 +40,30 @@ class _PhoneDeckAppState extends State<PhoneDeckApp> {
       onShow: () => _connection.visible = true,
       onHide: () => _connection.visible = false,
     );
+    WidgetsBinding.instance.addObserver(this);
+    _connection.addListener(_tellAndroidAboutBack);
     _connection.load();
     AndroidBridge.listen(_connection.receiveLink);
   }
 
+  /// The back gesture closes a result first, and only then leaves the app.
+  @override
+  Future<bool> didPopRoute() async {
+    if (_connection.shown == null) return false;
+    _connection.closeResult();
+    return true;
+  }
+
+  void _tellAndroidAboutBack() {
+    final handles = _connection.shown != null;
+    if (handles == _handlesBack) return;
+    _handlesBack = handles;
+    SystemNavigator.setFrameworkHandlesBack(handles);
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _life.dispose();
     _connection.dispose();
     super.dispose();
