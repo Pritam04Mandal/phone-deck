@@ -39,7 +39,7 @@ class Popup extends StatelessWidget {
 
   Widget _card(DeckTheme t, News news) {
     final (icon, paint) = switch (news.kind) {
-      NewsKind.done => ('check', t.done),
+      NewsKind.done => ('tick', t.done),
       NewsKind.ask => ('chat', _amber),
       NewsKind.failed => ('cross', Paint2(t.hot.fill, t.hot.ink)),
     };

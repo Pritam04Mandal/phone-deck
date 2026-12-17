@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Phone Deck: control your computer from your phone</title>
-<meta name="description" content="Open apps, trigger shortcuts, run commands and control sound on your computer from an Android phone.">
+<meta name="description" content="Open apps, trigger shortcuts, run commands and control sound on your computer from an Android phone. Set it up in the Windows app.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -20,7 +20,7 @@
     <div>
       <h1>Control your computer from your phone</h1>
       <p class="lead">Open apps, trigger shortcuts, run commands and control your sound with one tap on an Android phone.</p>
-      <p class="status"><strong>In development.</strong> Currently runs on Windows over USB. No public release yet.</p>
+      <p class="status"><strong>Early version.</strong> For Windows and Android, over USB. <a href="https://github.com/Pritam04Mandal/phone-deck/releases">Download</a></p>
     </div>
     <div class="phones">
       <figure>
@@ -41,11 +41,28 @@
   </section>
 
   <section>
-    <h2>Features</h2>
+    <h2>The desktop app</h2>
+    <p>The phone shows the buttons. The app on your computer decides what they do, and keeps working from the tray when you close the window.</p>
+    <picture class="window">
+      <source srcset="img/desktop-light.png" media="(prefers-color-scheme: light)">
+      <img src="img/desktop-dark.png" width="1280" height="860" alt="The desktop app: a list of pages on the left, six coloured buttons in the middle, and on the right the name, icon, colour and command of the chosen button.">
+    </picture>
+    <dl class="features">
+      <div><dt>Button editor</dt><dd>Set the name, icon, colour and action, test it, and drag to reorder. The phone updates within seconds.</dd></div>
+      <div><dt>Pages and templates</dt><dd>Start from ready-made pages for development, containers, gaming, media, calls or presenting. Hide or delete any page.</dd></div>
+      <div><dt>Phones</dt><dd>Pair over USB with one click. Remove a phone and its key stops working at once.</dd></div>
+      <div><dt>Activity</dt><dd>Every press of the last 7 days, with its result, duration and output. Stored only on your computer.</dd></div>
+      <div><dt>Screenshots</dt><dd>Saved to the folder you choose and copied to the clipboard.</dd></div>
+      <div><dt>Claude Code popups</dt><dd>See on the phone when Claude Code finishes or needs an answer.</dd></div>
+    </dl>
+  </section>
+
+  <section>
+    <h2>On the phone</h2>
     <dl class="features">
       <div><dt>Programmable shortcuts</dt><dd>Launch apps, open URLs, send hotkeys, run scripts and control media playback.</dd></div>
       <div><dt>Confirmation on critical actions</dt><dd>Require a second tap before a command runs. The computer enforces it, not just the phone.</dd></div>
-      <div><dt>Live system tiles</dt><dd>CPU, memory, Podman and Docker containers, and the current track, with volume and microphone controls.</dd></div>
+      <div><dt>Live system tiles</dt><dd>CPU, memory, Podman or Docker containers, and the current track, with volume and microphone controls.</dd></div>
       <div><dt>Gaming pages</dt><dd>Microphone mute, clips, recording and screenshots on one page. Game launchers on another.</dd></div>
       <div><dt>Two themes</dt><dd>Lit keys and Colour blocks, each in light and dark, or matched to the phone's setting.</dd></div>
       <div><dt>Custom layout</dt><dd>Hold and drag to reorder. The layout is saved on the computer.</dd></div>
@@ -63,7 +80,7 @@
     <ul class="stands">
       <li><span>Windows over USB</span><b class="on">Working</b></li>
       <li><span>Shortcuts, themes and live tiles</span><b class="on">Working</b></li>
-      <li><span>Desktop editor</span><b>In progress</b></li>
+      <li><span>Desktop app for Windows</span><b class="on">Working</b></li>
       <li><span>Wi-Fi</span><b>Planned</b></li>
       <li><span>macOS and Linux</span><b>Planned</b></li>
     </ul>

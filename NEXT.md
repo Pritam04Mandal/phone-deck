@@ -6,6 +6,7 @@
 
 - The window (`app/lib/src/desktop`): Buttons, Templates, Phones, Activity, Settings.
 - The tray icon and its menu, one window at a time, and starting the service when it is not running (`host_windows.dart`, `app/windows/runner`). The tray menu is a second process on purpose: two Flutter engines in one process crashed.
+- Asked for by Pritam after trying it: a screenshot button that saves and copies, hiding pages, Podman or Docker, and popups from Claude Code. None of these are in the designs. They reuse the parts that are there.
 - Four things the designs do not show, agreed with Pritam: an icon picker, "Add a button", renaming a page, and a second click to delete a page.
 
 ## Left out on purpose
@@ -20,4 +21,6 @@
 - The window together with a phone: Pair, Remove, and buttons changing on the phone after a save.
 - Screens with scaling above 100%, or more than one screen.
 - Mic mute in a real call or game, and the pause while the PC is locked.
+- The popups on a real phone, and containers with a real Podman or Docker.
+- Screenshots of full-screen games.
 - Mac and Linux.
