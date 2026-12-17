@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Phone Deck logo. The squares stay inside the circle that Android may cut out. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="1.5"
+        android:scaleY="1.5"
+        android:translateX="31.5"
+        android:translateY="31.5">
+        <path
+            android:fillColor="#1677FF"
+            android:pathData="M4,0h5a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-5a4,4 0 0 1 -4,-4v-5a4,4 0 0 1 4,-4z" />
+        <path
+            android:fillColor="#FF8A00"
+            android:pathData="M21,0h5a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-5a4,4 0 0 1 -4,-4v-5a4,4 0 0 1 4,-4z" />
+        <path
+            android:fillColor="#10B26C"
+            android:pathData="M4,17h5a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-5a4,4 0 0 1 -4,-4v-5a4,4 0 0 1 4,-4z" />
+        <path
+            android:fillColor="#F0417C"
+            android:pathData="M21,17h5a4,4 0 0 1 4,4v5a4,4 0 0 1 -4,4h-5a4,4 0 0 1 -4,-4v-5a4,4 0 0 1 4,-4z" />
+    </group>
+</vector>
