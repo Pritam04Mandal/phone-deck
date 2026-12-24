@@ -205,6 +205,35 @@ void main() {
       expect(desk.toast!.text, 'Paired with Pixel.');
     });
 
+    test('starting at sign-in is shown as Windows has it', () async {
+      var on = false, allowed = true;
+      final d = Desk(
+        service,
+        login: Login(
+          read: () async => on,
+          write: (v) async {
+            if (allowed) on = v;
+            return allowed;
+          },
+        ),
+      );
+      expect(d.atLogin, isNull, reason: 'no switch until it is known');
+      await d.readLogin();
+      expect(d.atLogin, isFalse);
+      await d.setLogin(true);
+      expect(d.atLogin, isTrue);
+      allowed = false;
+      await d.setLogin(false);
+      expect(d.atLogin, isTrue);
+      expect(d.toast!.text, 'Windows did not allow this change');
+      d.dispose();
+      expect(
+        Desk(service).atLogin,
+        isNull,
+        reason: 'no switch where it cannot be changed',
+      );
+    });
+
     test('notices that the service stopped', () async {
       service.running = false;
       await desk.refresh();

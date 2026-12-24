@@ -12,7 +12,7 @@
 ## Left out on purpose
 
 - Wi-Fi: the Wi-Fi side of Phones and the Connections group in Settings.
-- Updates, "Start when I log in" and Permissions in Settings, and the Welcome screens.
+- Updates and Permissions in Settings, and the Welcome screens.
 - The paired phones show the date they were paired, not their theme. The service does not know the theme.
 - Activity shows what the button does now. The record of a press does not keep the command.
 
@@ -23,4 +23,5 @@
 - Mic mute in a real call or game, and the pause while the PC is locked.
 - The popups on a real phone, and containers with a real Podman or Docker.
 - Screenshots of full-screen games.
+- Starting at sign-in: tested by turning it on and off, and by starting the app the way Windows does. Not yet by really signing out and in.
 - Mac and Linux.

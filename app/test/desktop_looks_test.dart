@@ -41,8 +41,13 @@ void main() {
       }) async {
         final s = FakeService()..activity = samplePresses();
         service?.call(s);
-        final desk = Desk(s, pickFolder: (_) async => null);
+        final desk = Desk(
+          s,
+          pickFolder: (_) async => null,
+          login: Login(read: () async => true, write: (_) async => true),
+        );
         await desk.refresh();
+        await desk.readLogin();
         desk.go(section);
         await desk.refresh();
         desk.choose('git');

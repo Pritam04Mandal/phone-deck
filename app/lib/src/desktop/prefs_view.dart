@@ -36,6 +36,13 @@ class PrefsView extends StatelessWidget {
                           onDone: desk.rename,
                         ),
                       ),
+                    if (desk.atLogin case final on?)
+                      SwitchLine(
+                        'Start when I log in',
+                        detail: 'In the tray, without the window',
+                        on: on,
+                        onChanged: desk.setLogin,
+                      ),
                     SwitchLine(
                       'Keep running when I close the window',
                       detail: 'Find it in the tray',
