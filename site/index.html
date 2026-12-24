@@ -9,6 +9,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <script src="tour.js" defer></script>
+<script src="scenes.js" defer></script>
 </head>
 <body>
 <header class="top">
@@ -100,7 +101,9 @@
     </article>
   </section>
 
-  <section>
+  <!-- scenes.js gives each section below its own 3D scene, also moved by the scroll.
+       It adds only pictures. All the words are here. -->
+  <section class="scene deck"><div class="hold">
     <h2>What it can do</h2>
     <dl class="features">
       <div><dt>Programmable shortcuts</dt><dd>Launch apps, open URLs, send hotkeys, run scripts and control media playback.</dd></div>
@@ -110,15 +113,17 @@
       <div><dt>Podman or Docker</dt><dd>Choose the one you use. Start, stop and restart containers, and see which are running.</dd></div>
       <div><dt>Custom layout</dt><dd>Drag to reorder, on the phone or in the window. The desktop app keeps running in the tray.</dd></div>
     </dl>
-  </section>
+  </div></section>
 
-  <section class="private">
+  <section class="scene private"><div class="hold">
     <h2>Security</h2>
+    <div class="notes">
     <p>The phone sends a button ID, never a command. Commands are defined on the computer and run directly, without a shell.</p>
     <p>Traffic is encrypted with TLS 1.3, and the phone verifies the computer's certificate. Each phone has its own key, which you can revoke at any time. There is no account, cloud service or telemetry.</p>
-  </section>
+    </div>
+  </div></section>
 
-  <section>
+  <section class="scene build"><div class="hold">
     <h2>Project status</h2>
     <ul class="stands">
       <li><span>Windows over USB</span><b class="on">Working</b></li>
@@ -127,7 +132,15 @@
       <li><span>Wi-Fi</span><b>Planned</b></li>
       <li><span>macOS and Linux</span><b>Planned</b></li>
     </ul>
-  </section>
+  </div></section>
+
+  <section class="scene get"><div class="hold">
+    <div class="offer">
+      <h2>Put it on your desk</h2>
+      <p>Get the early version for Windows and Android.</p>
+      <a class="button" href="https://github.com/Pritam04Mandal/phone-deck/releases">Download</a>
+    </div>
+  </div></section>
 </main>
 
 <footer>Screenshots show the app with sample data.</footer>
