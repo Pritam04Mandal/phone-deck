@@ -172,7 +172,7 @@ html.live { overflow-x: clip; }
 }
 .phone .side { background: #3a3f4a; transform: translateZ(calc(var(--n) * -2px - 1px)); }
 .phone .side:nth-child(7) { background: #22252c; box-shadow: 0 1rem 4rem rgb(0 0 0 / var(--shade)); }
-.face { overflow: hidden; border: 6px solid #22252c; background: #22252c; backface-visibility: hidden; }
+.face { overflow: hidden; border: 6px solid #22252c; background: #22252c; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .face img { border: 0; border-radius: calc(var(--u) * 40); }
 
 .keys { position: absolute; inset: 0; transform-style: preserve-3d; }
@@ -234,18 +234,218 @@ html.live { overflow-x: clip; }
   .bar button { flex: none; padding: 0 .85rem; }
 }
 
-/* Everything below the tour tips up into place as it comes into view. */
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .features > div, .private, .stands li {
-      animation: rise linear backwards;
-      animation-timeline: view();
-      animation-range: entry 0% entry 90%;
-    }
-    .features > div:nth-child(3n + 2) { animation-range: entry 12% entry 105%; }
-    .features > div:nth-child(3n) { animation-range: entry 24% entry 120%; }
-    @keyframes rise {
-      from { opacity: .15; transform: perspective(900px) translateY(4rem) rotateX(-32deg) scale(.94); }
-    }
-  }
+/* The end of the page */
+.offer .button { display: inline-block; margin: 1.75rem 0 0; }
+.button { box-shadow: 0 .3rem 0 var(--muted); transition: transform .12s, box-shadow .12s; }
+.button:active { transform: translateY(.25rem); box-shadow: 0 .05rem 0 var(--muted); }
+
+.motion {
+  margin-left: auto;
+  padding: .6rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  background: none;
+  color: inherit;
+  font: 500 1rem Outfit, system-ui, sans-serif;
+  cursor: pointer;
 }
+.motion:focus-visible { outline: 3px solid #2f6bff; outline-offset: 3px; }
+.motion + .button { margin-left: 0; }
+
+/* The scenes below the tour. scenes.js adds .deep, unless animations are turned off.
+   --in runs from 0 to 1 while a section comes into view, --at while it is held in place,
+   --k is the turn of a single key or row, --tx and --ty follow the pointer. */
+.deep .scene { --in: 0; --at: 0; --tx: 0; --ty: 0; margin-top: 0; }
+.deep .scene h2 {
+  font-size: clamp(2rem, 3.4vw, 2.75rem);
+  letter-spacing: -.015em;
+  transform: perspective(700px) rotateX(calc((1 - var(--in)) * -75deg));
+  transform-origin: 50% 100%;
+}
+.deep .hold { position: relative; min-height: 100vh; min-height: 100svh; padding-block: 3rem; perspective: 1400px; }
+.wall { position: absolute; inset: 0; border-radius: inherit; background: var(--edge); transform: translateZ(calc(var(--n) * var(--gap, -4px))); }
+.away .wall, .away .wire, .away .land { visibility: hidden; }
+
+/* What it can do: the six keys of the phone, large enough to read */
+.deep .deck .hold { display: grid; align-content: center; gap: 2.5rem; }
+.deep .features { margin: 0; gap: 1.4rem; transform-style: preserve-3d; }
+.deep .features > div {
+  position: relative;
+  min-height: 13rem;
+  padding: 1.6rem;
+  border-radius: 1.8rem;
+  background: var(--cap);
+  color: var(--ink, #0d0e11);
+  box-shadow: inset 0 2px rgb(255 255 255 / .35);
+  transform-style: preserve-3d;
+  transition: translate .18s;
+  --edge: color-mix(in srgb, var(--cap), #000 38%);
+}
+.deep .features > div:nth-child(1) { --cap: #0f62e0; --ink: #fff; }
+.deep .features > div:nth-child(2) { --cap: #12b36b; }
+.deep .features > div:nth-child(3) { --cap: #ff8a00; }
+.deep .features > div:nth-child(4) { --cap: #f0538a; }
+.deep .features > div:nth-child(5) { --cap: #19c5dc; }
+.deep .features > div:nth-child(6) { --cap: #2b2e36; --ink: #fff; }
+.deep .features dt { font-size: 1.4rem; line-height: 1.2; }
+.deep .features dd { margin-top: .6rem; color: inherit; }
+.deep .features .wall:last-child { box-shadow: 0 0 3.5rem var(--cap); }
+
+@media (min-width: 48.01rem) {
+  .deep .deck { height: 230vh; }
+  .deep .deck .hold, .deep .private .hold, .deep .get .hold { position: sticky; top: 0; }
+  .deep .features {
+    grid-template-columns: repeat(3, 1fr);
+    transform:
+      translateZ(calc((1 - var(--t)) * -340px))
+      rotateX(calc(14deg + (1 - var(--t)) * 48deg - var(--ty) * 5deg))
+      rotateY(calc((var(--at) - .5) * -14deg + var(--tx) * 6deg))
+      rotateZ(calc((1 - var(--t)) * -32deg));
+  }
+  .deep .features > div { transform: translateZ(calc((1 - var(--k)) * var(--z))) rotateX(calc((1 - var(--k)) * -35deg)); }
+  .deep .features > div:hover { translate: 0 0 -18px; }
+}
+
+/* Security: a button ID travels from the phone to the computer, through the encrypted link */
+.deep .private { height: 240vh; padding: 0; border-radius: 0; background: none; }
+.deep .private .hold { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100vh; height: 100svh; min-height: 38rem; }
+.deep .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 3rem; }
+.deep .notes p { margin: 0; }
+.wire {
+  --s: min(1vw, .68rem, 1.35vh);
+  position: relative;
+  transform-style: preserve-3d;
+  transform:
+    translateZ(calc((1 - var(--in)) * -500px))
+    rotateX(calc(-12deg - var(--ty) * 5deg))
+    rotateY(calc(-44deg + var(--at) * 20deg + var(--tx) * 6deg));
+}
+.wire > * { position: absolute; top: 50%; left: 50%; transform-style: preserve-3d; }
+.slab { --edge: #3a3f4a; border-radius: calc(var(--s) * 2); }
+.slab picture { border-radius: inherit; }
+.land .face img { display: block; width: 100%; height: auto; }
+.slab img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: calc(var(--s) * .4) solid #22252c; border-radius: inherit; }
+.wire .from { width: calc(var(--s) * 17); height: calc(var(--s) * 36.8); margin: calc(var(--s) * -18.4) 0 0 calc(var(--s) * -8.5); transform: translateX(calc(var(--s) * -46)) rotateY(38deg); }
+.wire .to { --gap: -3px; width: calc(var(--s) * 40); height: calc(var(--s) * 26.9); margin: calc(var(--s) * -13.45) 0 0 calc(var(--s) * -20); border-radius: calc(var(--s) * 1.4); transform: translateX(calc(var(--s) * 32)) rotateY(10deg); }
+.to .wall:last-child { box-shadow: 0 0 calc(var(--done) * 6rem) var(--good); }
+.wire { --done: clamp(0, (var(--at) - .72) * 6, 1); }
+.ring {
+  --lit: clamp(0, var(--at) * 1.35 * 7 - var(--n), 1);
+  width: calc(var(--s) * 17);
+  height: calc(var(--s) * 17);
+  margin: calc(var(--s) * -8.5);
+  border: calc(var(--s) * .55) solid var(--good);
+  border-radius: calc(var(--s) * 5);
+  opacity: calc(.22 + var(--lit) * .78);
+  transform: translateX(calc(var(--s) * (var(--n) * 6 - 32))) rotateY(90deg) rotateZ(calc(var(--n) * 9deg + var(--at) * 90deg)) scale(calc(.86 + var(--lit) * .14));
+}
+.token, .opened { display: grid; place-items: center; font-weight: 700; color: #0d0e11; --cap: #ff8a00; --edge: #a35800; --gap: -3px; background: var(--cap); }
+.token {
+  width: calc(var(--s) * 9);
+  height: calc(var(--s) * 9);
+  margin: calc(var(--s) * -4.5);
+  border-radius: calc(var(--s) * 2.4);
+  font-size: calc(var(--s) * 2.9);
+  opacity: calc(1 - var(--done));
+  transform: translateX(calc(var(--s) * (-40 + min(var(--at) * 1.3, 1) * 56))) rotateY(calc(30deg + min(var(--at) * 1.3, 1) * 360deg));
+}
+.wire .opened {
+  width: calc(var(--s) * 13);
+  height: calc(var(--s) * 13);
+  margin: calc(var(--s) * -6.5);
+  border-radius: calc(var(--s) * 3);
+  font-size: calc(var(--s) * 2.6);
+  opacity: var(--done);
+  transform: translateX(calc(var(--s) * 32)) rotateY(10deg) translateZ(calc(var(--done) * var(--s) * 11)) scale(calc(.4 + var(--done) * .6));
+}
+
+/* Project status: what works stands tall, what is planned is still flat */
+.deep .build .hold { display: grid; grid-template-columns: 1fr 2fr; align-items: center; gap: 2rem; }
+.deep .stands {
+  display: grid;
+  gap: .9rem;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  transform-style: preserve-3d;
+  transform:
+    rotateX(calc(38deg + (1 - var(--in)) * 34deg - var(--ty) * 5deg))
+    rotateZ(calc(-14deg - (1 - var(--in)) * 30deg + var(--tx) * 4deg));
+}
+.deep .stands li {
+  --edge: var(--line);
+  position: relative;
+  padding: 1.1rem 1.4rem;
+  border: 0;
+  border-radius: 1.1rem;
+  background: var(--surface);
+  font-size: 1.15rem;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--k) * var(--tall)));
+}
+.deep .stands .works { --edge: color-mix(in srgb, #2be08a, #000 30%); }
+
+/* The end: the keys that lifted off at the start land on the phone again */
+.deep .get { height: 200vh; }
+.deep .get .hold { display: grid; grid-template-columns: 1fr 1.4fr; align-items: center; height: 100vh; height: 100svh; min-height: 34rem; }
+.offer { position: relative; z-index: 1; }
+.land {
+  --w: min(19rem, 36vh);
+  --u: calc(var(--w) / 390);
+  --off: calc(1 - var(--t));
+  position: relative;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+.land .phone {
+  left: 50%;
+  margin-left: calc(var(--w) / -2);
+  transform:
+    translateY(-50%)
+    rotateX(calc(50deg - var(--ty) * 6deg))
+    rotateZ(calc(-34deg - var(--off) * 50deg + var(--tx) * 6deg));
+}
+.land .key {
+  box-shadow: 0 0 1.4rem var(--glow, transparent);
+  transform:
+    translate3d(calc((1 - var(--k)) * var(--fx)), calc((1 - var(--k)) * var(--fy)), calc((1 - var(--k)) * var(--fz) + 6px))
+    rotateX(calc((1 - var(--k)) * var(--ra)))
+    rotateY(calc((1 - var(--k)) * var(--rb)));
+}
+
+@media (max-width: 48rem) {
+  .deep .hold { perspective: 900px; }
+  .deep .deck .hold { padding-top: 5rem; }
+  .deep .features { grid-template-columns: 1fr; gap: 2.2rem; padding-inline: .5rem; }
+  .deep .features > div {
+    min-height: 0;
+    transform:
+      perspective(900px)
+      translateZ(calc((1 - var(--k)) * -220px))
+      rotateX(calc(var(--v) * 26deg + 6deg))
+      rotateY(calc(var(--lean) * (9deg + (1 - var(--k)) * 40deg)));
+  }
+  .deep .private .hold { position: sticky; top: 0; padding-block: 4rem 2rem; }
+  .deep .notes { grid-template-columns: 1fr; gap: .8rem; font-size: 1rem; }
+  .wire { --s: min(.92vw, .9vh); }
+  .deep .build .hold { grid-template-columns: 1fr; align-content: center; gap: 3rem; min-height: 0; padding-block: 5rem; }
+  .deep .stands { transform: rotateX(calc(30deg + (1 - var(--in)) * 40deg)) rotateZ(calc(-6deg - (1 - var(--in)) * 24deg)); }
+  .deep .stands li { padding: .9rem 1rem; font-size: 1rem; }
+  .deep .get .hold { position: sticky; top: 0; grid-template: auto minmax(0, 1fr) / 1fr; padding-top: 4rem; }
+  .land { --w: min(48vw, 27vh); }
+}
+
+/* 3D that stands still, for visitors who asked for less motion and for very low screens */
+html.posed, .posed body { overflow-x: hidden; overflow-x: clip; }
+.posed .scene { --in: 1; --at: .5; --t: 1; --k: 1; }
+.posed .tour article { row-gap: 3rem; perspective: 1200px; }
+.posed .tour .window { transform: rotateX(5deg) rotateY(14deg); }
+.posed .tour .screen { transform: translateZ(60px) rotateX(6deg) rotateY(-20deg); }
+.posed .tour .window img { box-shadow: -.5rem .6rem 0 var(--line), 0 2rem 4rem rgb(0 0 0 / var(--shade)); }
+.posed .tour .screen img { box-shadow: .4rem .3rem 0 #3a3f4a, 0 1rem 3rem rgb(0 0 0 / var(--shade)); }
+.posed.deep .scene { height: auto; }
+.posed.deep .scene .hold { position: relative; min-height: 0; height: auto; padding-block: 4rem; }
+.posed .wire { height: 31rem; }
+.posed .land { height: 26rem; }
+.posed .features > div { --v: 0; }
+.posed .features > div, .posed .button { transition: none; }

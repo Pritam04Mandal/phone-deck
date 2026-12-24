@@ -2,8 +2,27 @@
 // it turns the phone, lifts its keys and brings the next desktop screen forward.
 (() => {
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  if (still.matches || matchMedia('(max-height: 30rem)').matches) return;
-  still.addEventListener('change', () => location.reload());
+  // With motion reduced in the system settings the page is still 3D, but nothing moves (.posed).
+  // The visitor can turn the motion on for this page only.
+  let wanted = false;
+  try { wanted = localStorage.getItem('motion') === 'on'; } catch {}
+  still.addEventListener?.('change', () => location.reload()); // Safari before 14 has no addEventListener here
+  if (still.matches) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'motion';
+    b.textContent = wanted ? 'Turn motion off' : 'Turn motion on';
+    b.onclick = () => {
+      try { wanted ? localStorage.removeItem('motion') : localStorage.setItem('motion', 'on'); } catch {}
+      scrollTo(0, 0);
+      location.reload();
+    };
+    document.querySelector('.top .button').before(b);
+  }
+  if ((still.matches && !wanted) || matchMedia('(max-height: 30rem)').matches) {
+    document.documentElement.classList.add('posed');
+    return;
+  }
 
   const make = (tag, cls, parent) => {
     const e = document.createElement(tag);
