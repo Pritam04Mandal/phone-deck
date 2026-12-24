@@ -8,6 +8,7 @@
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "login.h"
 #include "tray_popup.h"
 #include "utils.h"
 
@@ -57,8 +58,8 @@ UINT ShowMessage() {
   return message;
 }
 
-FlutterWindow::FlutterWindow(const flutter::DartProject& project)
-    : project_(project) {}
+FlutterWindow::FlutterWindow(const flutter::DartProject& project, bool hidden)
+    : hidden_(hidden), project_(project) {}
 
 FlutterWindow::~FlutterWindow() {}
 
@@ -95,6 +96,12 @@ bool FlutterWindow::OnCreate() {
       result->Success(folder.empty() ? flutter::EncodableValue()
                                      : flutter::EncodableValue(folder));
       return;
+    } else if (method == "login") {
+      result->Success(flutter::EncodableValue(StartsAtLogin()));
+      return;
+    } else if (method == "setLogin" && on) {
+      result->Success(flutter::EncodableValue(SetStartAtLogin(*on)));
+      return;
     } else if (method == "exit") {
       PostMessage(GetHandle(), kExitMessage, 0, 0);
     } else {
@@ -107,8 +114,11 @@ bool FlutterWindow::OnCreate() {
 
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
+  // Started by Windows at sign-in, the app waits in the tray until it is opened.
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
-    this->Show();
+    if (!hidden_) {
+      this->Show();
+    }
   });
 
   // Flutter can complete the first frame before the "show window" callback is

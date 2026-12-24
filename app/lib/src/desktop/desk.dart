@@ -95,6 +95,7 @@ class Desk extends ChangeNotifier {
     this.start,
     this.save,
     this.pickFolder,
+    this.login,
     Map<String, dynamic> saved = const {},
   }) {
     mode = Mode.values.asNameMap()[saved['mode']] ?? Mode.system;
@@ -105,9 +106,12 @@ class Desk extends ChangeNotifier {
   final Future<bool> Function()? start; // starts the service, if it was found
   final void Function(Map<String, dynamic>)? save;
   final Future<String?> Function(String now)? pickFolder; // asks the person
+  final Login?
+  login; // whether Windows starts the app at sign-in, where that can be changed
 
   late Mode mode; // light or dark, for this window
   late bool keep; // in the tray when the window closes
+  bool? atLogin; // null until known, or where it cannot be changed
   Look look = Look.lit; // of the preview
 
   DeskState? state;
@@ -258,6 +262,7 @@ class Desk extends ChangeNotifier {
     section = s;
     notifyListeners();
     if (s == Section.activity) refresh();
+    if (s == Section.settings) readLogin(); // it may have been changed in Task Manager
   }
 
   // Window settings
@@ -267,6 +272,26 @@ class Desk extends ChangeNotifier {
   void setLook(Look v) {
     look = v;
     notifyListeners();
+  }
+
+  Future<void> readLogin() async {
+    try {
+      atLogin = await login?.read();
+    } on Exception {
+      atLogin = null;
+    }
+    notifyListeners();
+  }
+
+  Future<void> setLogin(bool on) async {
+    var done = false;
+    try {
+      done = await login?.write(on) ?? false;
+    } on Exception {
+      done = false;
+    }
+    if (!done) say('Windows did not allow this change', ok: false);
+    await readLogin();
   }
 
   void _keep(VoidCallback f) {
@@ -638,4 +663,14 @@ class Desk extends ChangeNotifier {
   static final _random = Random.secure();
   static String _newId() =>
       'b${_random.nextInt(1 << 32).toRadixString(16).padLeft(8, '0')}';
+}
+
+/// Starting the app when the person signs in to the computer.
+class Login {
+  const Login({required this.read, required this.write});
+
+  final Future<bool> Function() read;
+
+  /// True when it worked.
+  final Future<bool> Function(bool on) write;
 }

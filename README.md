@@ -15,6 +15,10 @@ The window starts the service by itself. Plug in the phone, open **Phones** and 
 leaves the service and the tray icon running. **Quit** in the tray menu stops both. To stop everything when the
 window closes, turn off "Keep running when I close the window" in Settings.
 
+**Start when I log in** in Settings makes Windows start Phone Deck when you sign in, in the tray without the window. It
+adds a "Phone Deck" entry for this copy of the app to the startup list of your account, the same one Task Manager
+shows under Startup apps. Turn it on again after moving Phone Deck to another folder.
+
 The service also works without the window:
 
 ```powershell
@@ -166,7 +170,7 @@ uses that package, and its Windows part would need Developer Mode, so `packages/
 | `service/internal/control` | How `pair`, `phones` and `remove` reach the running service |
 | `app/` | The Flutter app: the Android app, and the window on the computer |
 | `app/lib/src/desktop` | The window and the tray menu. `host_windows.dart` is the only part special to Windows. |
-| `app/windows/runner` | The Windows side: tray icon, title bar, one window at a time |
+| `app/windows/runner` | The Windows side: tray icon, title bar, one window at a time, starting at sign-in |
 | `packages/no_secure_storage_windows` | An empty stand-in, see above |
 | `packages/deck_ui/` | Themes, fonts, icons, keys and motion, shared by the phone and the window |
 | `packages/deck_ui/lib/src/motion.dart` | Every speed, size and curve that moves |

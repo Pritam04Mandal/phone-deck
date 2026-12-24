@@ -95,6 +95,11 @@ Future<void> runWindow(List<String> args) async {
     home.channel,
     start: home.start,
     pickFolder: (now) => _window.invokeMethod<String>('folder', now),
+    login: Login(
+      read: () async => await _window.invokeMethod<bool>('login') ?? false,
+      write: (on) async =>
+          await _window.invokeMethod<bool>('setLogin', on) ?? false,
+    ),
     saved: home.read(),
     save: (m) {
       home.save(m);
@@ -124,7 +129,9 @@ Future<void> runWindow(List<String> args) async {
   );
   await desk.refresh();
   if (!desk.running) unawaited(desk.startService());
-  desk.follow(true);
+  unawaited(desk.readLogin());
+  // Started by Windows at sign-in, the window stays hidden until it is opened from the tray.
+  desk.follow(!args.contains('--hidden'));
 }
 
 /// The small window of the tray icon. It runs in a process of its own and asks the service itself.

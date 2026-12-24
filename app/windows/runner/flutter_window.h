@@ -22,7 +22,8 @@ UINT ShowMessage();
 class FlutterWindow : public Win32Window {
  public:
   // Creates a new FlutterWindow hosting a Flutter view running |project|.
-  explicit FlutterWindow(const flutter::DartProject& project);
+  // When |hidden|, the window is not shown until the person opens it from the tray.
+  FlutterWindow(const flutter::DartProject& project, bool hidden);
   virtual ~FlutterWindow();
 
  protected:
@@ -42,6 +43,7 @@ class FlutterWindow : public Win32Window {
   // Whether closing the window leaves the app in the tray.
   bool keep_ = true;
   bool dark_ = false;
+  const bool hidden_;
 
   // The project to run.
   flutter::DartProject project_;

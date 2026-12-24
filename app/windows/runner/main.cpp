@@ -5,6 +5,7 @@
 #include <algorithm>
 
 #include "flutter_window.h"
+#include "login.h"
 #include "tray_popup.h"
 #include "utils.h"
 
@@ -21,6 +22,15 @@ HWND PopupOwner() {
   return nullptr;
 }
 
+bool Has(const wchar_t* argument) {
+  for (int i = 1; i < __argc; ++i) {
+    if (wcscmp(__wargv[i], argument) == 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
 }  // namespace
 
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
@@ -32,16 +42,14 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     return result;
   }
 
-  if (HWND owner = PopupOwner()) {
-    ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    const int result = RunTrayPopup(owner, GetCommandLineArguments());
-    ::CoUninitialize();
-    return result;
-  }
+  const bool hidden = Has(kHiddenArgument);
 
   // Only one window is open at a time. A second start brings it to the front.
   ::CreateMutex(nullptr, FALSE, L"PhoneDeck.Window");
   if (::GetLastError() == ERROR_ALREADY_EXISTS) {
+    if (hidden) {
+      return EXIT_SUCCESS;  // already running, and nobody asked to see it
+    }
     if (HWND open = ::FindWindow(L"FLUTTER_RUNNER_WIN32_WINDOW", kWindowTitle)) {
       DWORD process = 0;
       ::GetWindowThreadProcessId(open, &process);
@@ -78,7 +86,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
       static_cast<int>(free.top / scale) + (free_height - height) / 2);
   Win32Window::Size size(width, height);
 
-  FlutterWindow window(project);
+  FlutterWindow window(project, hidden);
   if (!window.Create(kWindowTitle, origin, size)) {
     return EXIT_FAILURE;
   }
